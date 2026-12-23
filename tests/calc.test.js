@@ -591,6 +591,29 @@ ok(C.boltClass('8.8', 20).Rp === 660 && C.boltClass('8.8', 16).Rp === 640, '8.8 
   ok(bad.issues.some(i => i.level === 'error'), 'missing interface size is an error');
 }
 
+// ---- load explorer: closed and opened joint ----
+{
+  require('../js/drawing.js');
+  const DR = globalThis.BJ_DRAW, r = C.calculate(stateFrom({})), FV = r.FVmin;
+  const own = DR.loadState(r, r.FAmax, FV);
+  near(own.FS, FV + r.FSA, 1e-9, 'explorer bolt force at the design load');
+  near(own.FK, FV - r.FPA, 1e-9, 'explorer clamp force at the design load');
+  const o = DR.loadState(r, own.Fopen, FV);
+  ok(o.open && o.FK === 0, 'explorer: joint opens at F_V/(1 − Φ)');
+  near(FV + r.Phi * own.Fopen, own.Fopen, 1e-9, 'explorer: bolt force is continuous at opening');
+  near(DR.loadState(r, 5000, 0).FS, 5000, 1e-9, 'explorer: a loose bolt carries the whole load');
+}
+// ---- example gallery and check explanations are complete ----
+{
+  require('../js/guide.js');
+  const G = globalThis.BJ_GUIDE, ids = P.PRESETS.map(p => p.id).sort();
+  ok(JSON.stringify(G.GROUPS.flatMap(g => g[1]).sort()) === JSON.stringify(ids), 'every example is in the gallery exactly once');
+  for (const p of P.PRESETS) {
+    ok(!!G.LOOK[p.id], 'gallery text: ' + p.id);
+    for (const c of C.calculate(stateFrom(p.s)).checks) ok(!!G.checkInfo(c), 'explanation for check ' + c.id);
+  }
+}
+
 // ---- every example computes, has no NaN and is not failing ----
 for (const p of P.PRESETS) {
   const r = C.calculate(stateFrom(p.s));

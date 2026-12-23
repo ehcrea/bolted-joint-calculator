@@ -1,7 +1,7 @@
 /* Bolted Joint Calculator: user interface. */
 (function () {
   'use strict';
-  const D = window.BJ_DATA, C = window.BJ_CALC, DR = window.BJ_DRAW, PR = window.BJ_PRESETS;
+  const D = window.BJ_DATA, C = window.BJ_CALC, DR = window.BJ_DRAW, PR = window.BJ_PRESETS, G = window.BJ_GUIDE;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const f = (x, d) => C.fmtN(x, d);
@@ -42,7 +42,6 @@
     opt($('#method'), Object.entries(D.TIGHTENING).map(([k, v]) => [k, v.label + ' · α<sub>A</sub> ' + v.range]));
     $$('#method option').forEach(o => { o.textContent = o.textContent.replace(/<\/?sub>/g, ''); });
     $('#muT-list').innerHTML = D.INTERFACE_FRICTION.map(([t, v]) => `<option value="${v}">${t}</option>`).join('');
-    opt($('#preset'), [['', 'Load application example…']].concat(PR.PRESETS.map(p => [p.id, p.label])));
 
     $$('[data-key]', $('#form')).forEach(el => {
       el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
@@ -126,16 +125,10 @@
       state.plates.push({ mat: last.mat, t: last.t });
       update();
     });
-    $('#preset').addEventListener('change', e => {
-      const p = PR.PRESETS.find(x => x.id === e.target.value);
-      if (!p) return;
-      // keep the aerospace check settings (section 6) when switching examples
-      const keepNasa = Object.fromEntries(Object.keys(PR.DEFAULT).filter(k => /^n[A-Z]|^nasa$/.test(k)).map(k => [k, state[k]]));
-      state = Object.assign(clone(PR.DEFAULT), clone(p.s), keepNasa);
-      e.target.value = '';
-      update();
-      toast('Loaded: ' + p.label);
-    });
+    setupExamples();
+    setupExplorer();
+    setupChecks();
+    setupQuickbar();
     $('#share').addEventListener('click', () => {
       const url = location.origin + location.pathname + encodeHash();
       history.replaceState(null, '', encodeHash());
@@ -148,18 +141,127 @@
       document.documentElement.setAttribute('data-theme', next);
       try { localStorage.setItem('ehcrea.theme', next); } catch (e) { /* ignore */ }
     });
-    $$('[data-load-preset]').forEach(btn => btn.addEventListener('click', () => {
-      const sel = $('#preset');
-      sel.value = btn.dataset.loadPreset;
-      sel.dispatchEvent(new Event('change'));
-      btn.closest('dialog').close();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }));
+    $$('[data-load-preset]').forEach(btn => btn.addEventListener('click', () => loadPreset(btn.dataset.loadPreset, btn.closest('dialog'))));
     $('#help-open').addEventListener('click', renderPcbHelp);
     const dlg = (btn, id) => $(btn).addEventListener('click', e => { e.preventDefault(); $(id).showModal(); });
-    dlg('#about-open', '#about'); dlg('#about-link', '#about'); dlg('#help-open', '#help');
+    dlg('#about-open', '#about'); dlg('#about-link', '#about'); dlg('#help-open', '#help'); dlg('#examples-open', '#examples');
+    $$('.help-nav a').forEach(l => l.addEventListener('click', e => { e.preventDefault(); $(l.getAttribute('href')).scrollIntoView({ block: 'start' }); }));
     renderLibs();
   }
+
+  // ---------------- examples ----------------
+  function loadPreset(id, dialog) {
+    const p = PR.PRESETS.find(x => x.id === id);
+    if (!p) return;
+    // keep the aerospace check settings (section 7) when switching examples
+    const keepNasa = Object.fromEntries(Object.keys(PR.DEFAULT).filter(k => /^n[A-Z]|^nasa$/.test(k)).map(k => [k, state[k]]));
+    state = Object.assign(clone(PR.DEFAULT), clone(p.s), keepNasa);
+    if (dialog) dialog.close();
+    update();
+    $('#lesson-title').textContent = p.label;
+    $('#lesson-text').textContent = G.LOOK[p.id] || '';
+    $('#lesson').hidden = false;
+    $('#lesson').scrollIntoView({ block: 'center' });
+  }
+  function setupExamples() {
+    const card = id => {
+      const p = PR.PRESETS.find(x => x.id === id), s = Object.assign(clone(PR.DEFAULT), clone(p.s));
+      return `<button type="button" class="ex-card" data-id="${id}">${DR.thumb(s, D)}<span class="ex-name">${p.label}</span><span class="ex-look">${G.LOOK[id] || ''}</span></button>`;
+    };
+    $('#ex-list').innerHTML = G.GROUPS.map(([t, ids]) => `<section><h3>${t}</h3><div class="ex-grid">${ids.map(card).join('')}</div></section>`).join('') + '<p class="hint" id="ex-none" hidden>No example matches.</p>';
+    $('#ex-list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) loadPreset(b.dataset.id, $('#examples')); });
+    $('#ex-search').addEventListener('input', e => {
+      const words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let any = false;
+      $$('#ex-list section').forEach(sec => {
+        const title = $('h3', sec).textContent.toLowerCase();
+        let n = 0;
+        $$('.ex-card', sec).forEach(c => { const t = title + ' ' + c.textContent.toLowerCase(); c.hidden = !words.every(w => t.includes(w)); if (!c.hidden) n++; });
+        sec.hidden = !n;
+        any = any || n > 0;
+      });
+      $('#ex-none').hidden = any;
+    });
+    $('#lesson-close').addEventListener('click', () => { $('#lesson').hidden = true; });
+  }
+
+  // ---------------- load explorer ----------------
+  let exMax = 1;
+  function setupExplorer() {
+    ['#ex-pull', '#ex-pre'].forEach(s => $(s).addEventListener('input', () => drawExplorer(lastResult)));
+    $('#ex-reset').addEventListener('click', () => renderExplorer(lastResult));
+  }
+  function renderExplorer(r) {
+    // the curve after one-sided opening has its own card; without any preload left there is nothing to show
+    const show = r.FVmin > 0 && !r.ecc && r.Phi < 1;
+    $('#explore-card').hidden = !show;
+    if (!show) return;
+    const Fopen = r.FVmin / (1 - r.Phi);
+    exMax = Math.max(1.35 * Fopen, 1.3 * r.FAmax);
+    $('#ex-pull').value = Math.round((r.FAmax > 0 ? r.FAmax : 0.4 * Fopen) / exMax * 10000) / 10;
+    $('#ex-pre').value = 100;
+    drawExplorer(r);
+  }
+  function drawExplorer(r) {
+    if (!r || !r.valid) return;
+    const p = +$('#ex-pre').value / 100, F = +$('#ex-pull').value / 1000 * exMax;
+    const st = DR.loadState(r, F, r.FVmin * p), kN = x => f(x / 1000) + ' kN';
+    $('#ex-sketch').innerHTML = DR.loadSketch(r, st, exMax);
+    $('#ex-graph').innerHTML = DR.loadGraph(r, st, exMax);
+    $('#ex-pull-out').textContent = kN(F);
+    $('#ex-pre-out').textContent = kN(st.FV) + ' (' + f(p * 100, 0) + ' %)';
+    $('#ex-read').innerHTML = [['r-bolt', 'Force in the bolt', st.FS], ['r-clamp', 'Clamping left', st.FK], ['r-nopre', 'Bolt without preload', F]]
+      .map(([c, t, v]) => `<div class="${c}"><span>${t}</span><b>${kN(v)}</b></div>`).join('');
+    const extra = st.FS - st.FV;
+    let t;
+    if (st.FV <= 0) t = 'A loose bolt carries every bit of the pull. If the load comes and goes, the bolt feels the full swing each time.';
+    else if (F <= 0) t = 'No pull yet: the bolt force and the clamping force are equal. Drag the pull slider to the right.';
+    else if (!st.open) t = `The joint is pulled with <b>${kN(F)}</b>, but the bolt feels only <b>${kN(extra)}</b> more. The rest just eases the squeeze on the parts. That is why a tight joint survives changing loads.`;
+    else t = 'The parts have separated, so the bolt now carries the whole pull. Any further load goes straight into it, and a load that comes and goes would soon cause fatigue.';
+    if (st.FS > r.F02) t += ' <b class="status error">The bolt is past its yield point.</b>';
+    $('#ex-text').innerHTML = t;
+  }
+
+  // ---------------- checks: explanations ----------------
+  function setupChecks() {
+    $('#checks').addEventListener('click', e => {
+      const b = e.target.closest('.ck-btn');
+      if (b) toggleCheck(b, b.getAttribute('aria-expanded') !== 'true');
+    });
+    $('#verdict').addEventListener('click', e => {
+      const l = e.target.closest('[data-check]');
+      if (!l) return;
+      const b = $('.ck-btn[aria-controls="ck-' + l.dataset.check + '"]');
+      toggleCheck(b, true);
+      b.closest('tr').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      b.focus({ preventScroll: true });
+    });
+  }
+  function toggleCheck(b, on) {
+    b.setAttribute('aria-expanded', String(on));
+    $('#' + b.getAttribute('aria-controls')).hidden = !on;
+  }
+  // share of the limit that is used (1 = at the limit), or null when the check has no ratio
+  function usage(c) {
+    if (c.unit === '%') return c.value / 100;
+    if (c.safety === undefined || !(c.safety > 0)) return null;
+    const req = c.unit === '' ? parseFloat(String(c.limit).replace(/[^\d.]/g, '')) || 1 : 1;
+    return req / c.safety;
+  }
+
+  // ---------------- phones: the torque stays in view while entering data ----------------
+  function setupQuickbar() {
+    const q = $('#quickbar');
+    q.addEventListener('click', e => { e.preventDefault(); $('#hero').scrollIntoView({ behavior: 'smooth' }); });
+    const place = () => { q.hidden = $('#hero').getBoundingClientRect().top < innerHeight - 80; };
+    window.addEventListener('scroll', place, { passive: true });
+    window.addEventListener('resize', place);
+    place();
+    let narrow = isNarrow();
+    window.addEventListener('resize', () => { if (isNarrow() !== narrow) { narrow = !narrow; if (lastResult && lastResult.valid) drawSection(lastResult); } });
+  }
+  const isNarrow = () => innerWidth < 480;
+  function drawSection(r) { $('#section').innerHTML = DR.jointSection(r, { headType: state.head, narrow: isNarrow() }); }
 
   function matOptions() {
     const groups = {};
@@ -279,6 +381,9 @@
       $('#hero-sub').textContent = '';
       $('#hero-side').innerHTML = '';
       setChip('error');
+      $('#verdict').innerHTML = '';
+      $('#explore-card').hidden = true;
+      $('#quickbar').innerHTML = '<span>Check the inputs</span><b>See why ↓</b>';
       renderIssues(r.issues);
       ['#section', '#diagram', '#thread-detail', '#friction-chart', '#torque-bar', '#steps', '#checks', '#strip', '#diag-metrics', '#thread-metrics'].forEach(s => { $(s).innerHTML = ''; });
       $('#nasa-card').hidden = true;
@@ -292,19 +397,22 @@
     $('#hero-sub').innerHTML = (state.mode === 'torque' ? 'Given torque' : 'Torque for ν = ' + f(r.nu * 100, 0) + ' % at μ<sub>G,min</sub> = ' + f(r.muGmin, 2) + ', μ<sub>K,min</sub> = ' + f(r.muKmin, 2)) +
       ' · ' + r.thread.label + ' ' + r.bc.key + ' · ' + r.meth.label + ' (α<sub>A</sub> = ' + f(r.aA, 2) + ')';
     const side = [
-      ['F<sub>M,max</sub>', f(r.FMmax / 1000, 1) + ' kN'],
-      ['F<sub>M,min</sub>', f(r.FMmin / 1000, 1) + ' kN'],
-      ['F<sub>KR,min</sub>', f(r.FKRmin / 1000, 1) + ' kN', r.FKRmin > 0 && r.FKRmin >= r.FKerf ? '' : 'error'],
-      ['Utilisation ν', f(r.nuActual * 100, 0) + ' %', r.nuActual > 1 ? 'error' : ''],
-      ['Load factor Φ<sub>n</sub>', f(r.Phi, 3)],
-      ['S<sub>F</sub> / S<sub>D</sub>', f(r.SF, 2) + ' / ' + (isFinite(r.SD) ? f(r.SD, 2) : 'static')],
+      ['Lowest preload', 'F<sub>M,min</sub>', f(r.FMmin / 1000, Math.abs(r.FMmin) < 10000 ? 2 : 1) + ' kN'],
+      ['Highest preload', 'F<sub>M,max</sub>', f(r.FMmax / 1000, Math.abs(r.FMmax) < 10000 ? 2 : 1) + ' kN'],
+      ['Clamping left under load', 'F<sub>KR,min</sub>', f(r.FKRmin / 1000, Math.abs(r.FKRmin) < 10000 ? 2 : 1) + ' kN', r.FKRmin > 0 && r.FKRmin >= r.FKerf ? '' : 'error'],
+      ['Yield strength used', 'ν', f(r.nuActual * 100, 0) + ' %', r.nuActual > 1 ? 'error' : ''],
+      ['Load reaching the bolt', 'Φ<sub>n</sub>', f(r.Phi * 100, 1) + ' %'],
+      ['Safety: yield / fatigue', 'S<sub>F</sub> / S<sub>D</sub>', f(r.SF, 2) + ' / ' + (isFinite(r.SD) ? f(r.SD, r.SD < 10 ? 2 : 0) : 'static')],
     ];
-    $('#hero-side').innerHTML = side.map(([k, v, c]) => `<div><dt>${k}</dt><dd class="${c || ''}">${v}</dd></div>`).join('');
+    $('#hero-side').innerHTML = side.map(([k, sy, v, c]) => `<div><dt>${k} <span class="sym">${sy}</span></dt><dd class="${c || ''}">${v}</dd></div>`).join('');
     setChip(r.status);
+    renderVerdict(r);
     renderIssues(r.issues);
+    renderExplorer(r);
 
-    $('#section').innerHTML = DR.jointSection(r, { headType: state.head });
+    drawSection(r);
     $('#diagram').innerHTML = DR.jointDiagram(r);
+    $('#diagram-open').hidden = !(r.ecc && r.ecc.open && r.ecc.open.atMin && r.ecc.open.atMin.open);
     $('#diag-metrics').innerHTML = metrics([
       ['δ<sub>S</sub> bolt', sci(r.res.deltaS) + ' mm/N', 'stiffness ' + f(1 / r.res.deltaS / 1000, 0) + ' kN/mm'],
       ['δ<sub>P</sub> parts', sci(r.res.deltaP) + ' mm/N', 'stiffness ' + f(1 / r.res.deltaP / 1000, 0) + ' kN/mm'],
@@ -353,9 +461,34 @@
     const m = x / Math.pow(10, e);
     return m.toFixed(3) + '·10<sup>' + e + '</sup>';
   }
+  function renderVerdict(r) {
+    const link = i => `<button type="button" class="btn-link" data-check="${i}">${(G.checkInfo(r.checks[i]) || [r.checks[i].label])[0]}</button>`;
+    const bad = r.checks.map((c, i) => i).filter(i => r.checks[i].status === 'error');
+    const near = r.checks.map((c, i) => i).filter(i => r.checks[i].status === 'warn');
+    const seen = new Set(), names = l => l.filter(i => { const n = (G.checkInfo(r.checks[i]) || [i])[0]; return !seen.has(n) && seen.add(n); }).map(link).join(', ');
+    let t;
+    if (bad.length) t = `<b>This joint does not hold.</b> Failing: ${names(bad)}.`;
+    else if (r.status === 'error') t = '<b>Something needs fixing.</b> See the message below.';
+    else {
+      // tightening utilisation is a chosen target, so it does not count as the tightest check
+      let k = -1, m = 0;
+      r.checks.forEach((c, i) => { const u = usage(c); if (c.id !== 'R5' && u !== null && u > m) { m = u; k = i; } });
+      t = near.length ? `<b>Take a closer look at:</b> ${names(near)}.` : r.status === 'warn' ? '<b>All checks pass, with a warning below.</b>' : '<b>All checks pass.</b>';
+      if (k >= 0 && !near.length) t += ` Closest to its limit: ${link(k)}, ${f(m * 100, 0)} % used.`;
+    }
+    $('#verdict').innerHTML = t;
+    $('#verdict').className = 'verdict ' + r.status;
+    $('#quickbar').innerHTML = `<span><i class="qdot ${r.status}"></i>Tighten to <b>${f(r.MA / 1000, r.MA < 10000 ? 2 : 1)} N·m</b> · ${{ ok: 'OK', warn: 'Check', error: 'Problem' }[r.status]}</span><b>Results ↓</b>`;
+  }
   function renderChecks(r) {
-    const head = '<thead><tr><th class="left">Step</th><th class="left">Check</th><th>Value</th><th>Limit</th><th>Safety</th><th>Status</th></tr></thead>';
-    const rows = r.checks.map(c => `<tr><td class="left">${c.id}</td><td class="left">${c.label}</td><td class="strong">${fmtVal(c.value, c.unit)}</td><td>${c.limit}</td><td>${c.safety !== undefined ? f(c.safety, 2) : ''}</td><td><span class="status ${c.status}">${{ ok: '✓ OK', warn: '! Check', error: '✕ Fail' }[c.status]}</span></td></tr>`).join('');
+    const open = new Set($$('.ck-btn[aria-expanded="true"]').map(b => b.dataset.ck));
+    const head = '<thead><tr><th class="left">Check</th><th class="left">Limit used</th><th>Value</th><th>Limit</th><th>Safety</th><th>Status</th></tr></thead>';
+    const rows = r.checks.map((c, i) => {
+      const u = usage(c), info = G.checkInfo(c), key = c.id + '|' + c.label.replace(/\d+/g, ''), on = open.has(key);
+      const bar = u === null ? '<span class="hint">no ratio</span>' : `<span class="ubar"><i class="${c.status}" style="width:${Math.min(100, u * 100).toFixed(0)}%"></i></span><span class="uval">${u >= 9.995 ? '&gt; 999' : u > 0 && u < 0.005 ? '&lt; 1' : f(u * 100, 0)} %</span>`;
+      return `<tr><td class="left"><button type="button" class="ck-btn" data-ck="${key.replace(/"/g, '&quot;').replace(/</g, '&lt;')}" aria-expanded="${on}" aria-controls="ck-${i}"><span>${c.label} <span class="sid">${c.id}</span></span></button></td><td class="left use">${bar}</td><td class="strong">${fmtVal(c.value, c.unit)}</td><td>${c.limit}</td><td>${c.safety !== undefined ? f(c.safety, 2) : ''}</td><td><span class="status ${c.status}">${{ ok: '✓ OK', warn: '! Check', error: '✕ Fail' }[c.status]}</span></td></tr>
+        <tr class="ck-info" id="ck-${i}"${on ? '' : ' hidden'}><td colspan="6"><p class="ck-vals">${fmtVal(c.value, c.unit)}, limit ${c.limit}</p>${info ? `<p>${info[1]}</p><p><b>To improve it:</b> ${info[2]}</p>` : ''}</td></tr>`;
+    }).join('');
     $('#checks').innerHTML = head + '<tbody>' + rows + '</tbody>';
   }
   function renderPry(r) {

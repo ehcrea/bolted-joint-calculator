@@ -11,13 +11,18 @@
   <meta property="og:title" content="Bolted Joint Calculator: preload, tightening torque and VDI 2230 checks">
   <meta property="og:description" content="Preload, tightening torque, joint diagram, deformation cone, fatigue, surface pressure and thread stripping for bolted joints. Free, in the browser.">
   <meta property="og:url" content="https://ehcrea.github.io/bolted-joint-calculator/">
+  <meta property="og:image" content="https://ehcrea.github.io/bolted-joint-calculator/icons/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Bolted Joint Calculator: cross-section of a bolted joint and its tightening torque">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="icons/app-icon-180.png" sizes="180x180">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=39">
+  <link rel="stylesheet" href="css/style.css?v=40">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -32,12 +37,7 @@
       </div>
     </div>
     <div class="toolbar">
-      <label class="preset">
-        <span class="sr-only">Application example</span>
-        <select id="preset" aria-label="Application example">
-          <option value="">Load application example…</option>
-        </select>
-      </label>
+      <button type="button" class="btn btn-primary" id="examples-open">Examples</button>
       <button type="button" class="btn" id="share" title="Copy a link containing this design">Copy link</button>
       <button type="button" class="btn" id="print" title="Print this page">Print</button>
       <button type="button" class="btn" id="help-open" title="How to use this calculator">Help</button>
@@ -88,8 +88,8 @@
           <div>
             <div class="mini-label">Head</div>
             <div class="seg seg-wide" role="radiogroup" aria-label="Head type" id="head">
-              <button type="button" role="radio" data-head="hex" aria-checked="true">Hex ISO 4017</button>
-              <button type="button" role="radio" data-head="shcs" aria-checked="false">Socket ISO 4762</button>
+              <button type="button" role="radio" data-head="hex" aria-checked="true" title="Hexagon head, ISO 4017">Hexagon</button>
+              <button type="button" role="radio" data-head="shcs" aria-checked="false" title="Socket head cap screw, ISO 4762">Socket</button>
             </div>
           </div>
           <label><span class="lt">Plain shank length <span class="tip" tabindex="0" title="Length of the plain shank inside the clamp length (0 for a fully threaded bolt). A shank makes the bolt stiffer; a longer free thread makes it more elastic.">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="shank"></label>
@@ -158,10 +158,10 @@
           <select data-key="friction" id="friction"></select>
         </label>
         <div class="grid4">
-          <label>μ<sub>G</sub> min<input type="number" step="0.01" min="0" data-key="muGmin"></label>
-          <label>μ<sub>G</sub> max<input type="number" step="0.01" min="0" data-key="muGmax"></label>
-          <label>μ<sub>K</sub> min<input type="number" step="0.01" min="0" data-key="muKmin"></label>
-          <label>μ<sub>K</sub> max<input type="number" step="0.01" min="0" data-key="muKmax"></label>
+          <label><span class="lt">μ<sub>G</sub> min</span><input type="number" step="0.01" min="0" data-key="muGmin"></label>
+          <label><span class="lt">μ<sub>G</sub> max</span><input type="number" step="0.01" min="0" data-key="muGmax"></label>
+          <label><span class="lt">μ<sub>K</sub> min</span><input type="number" step="0.01" min="0" data-key="muKmin"></label>
+          <label><span class="lt">μ<sub>K</sub> max</span><input type="number" step="0.01" min="0" data-key="muKmax"></label>
         </div>
         <div class="grid2">
           <label>Tightening method
@@ -311,13 +311,19 @@
 
     <!-- ================= RESULTS ================= -->
     <section class="results" aria-live="polite">
+      <div class="card lesson" id="lesson" hidden>
+        <div><b id="lesson-title"></b><p id="lesson-text"></p></div>
+        <button type="button" class="btn btn-icon" id="lesson-close" title="Close" aria-label="Close this note">✕</button>
+      </div>
+
       <div class="card hero" id="hero">
         <div class="hero-main">
-          <div class="hero-label">Tightening torque M<sub>A</sub></div>
+          <div class="hero-label">Tighten to <span class="sym">(torque M<sub>A</sub>)</span></div>
           <div class="hero-value" id="hero-value">—</div>
           <div class="hero-sub" id="hero-sub"></div>
         </div>
         <dl class="hero-side" id="hero-side"></dl>
+        <div class="verdict" id="verdict"></div>
         <div class="status-chip" id="status-chip"></div>
       </div>
 
@@ -326,15 +332,47 @@
       <div class="grid-cards">
         <div class="card">
           <div class="card-head"><h2>Joint cross-section</h2><span class="legend-row"><span class="legend-key"><i class="k-cone"></i>deformation cone</span><span class="legend-key"><i class="k-eng"></i>engaged thread</span></span></div>
-          <p class="card-note">Deformation cone of the clamped parts (VDI 2230 substitute body) and the bolt zones used for the resilience δ<sub>S</sub>.</p>
+          <p class="card-note">Your joint to scale. The clamping force spreads through the parts in the blue cone.</p>
           <div class="drawing" id="section"></div>
         </div>
         <div class="card">
-          <div class="card-head"><h2>Joint diagram</h2><span class="legend-row"><span class="legend-key"><i class="k-bolt"></i>bolt</span><span class="legend-key"><i class="k-plate"></i>clamped parts</span><span class="legend-key"><i class="k-max"></i>at F<sub>M,max</sub></span></span></div>
-          <p class="card-note">Force against elongation at the minimum preload after embedding, with the axial load F<sub>A</sub> split into the extra bolt load F<sub>SA</sub> and the relief of the parts F<sub>PA</sub>.</p>
+          <div class="card-head"><h2>Joint diagram</h2><span class="legend-row"><span class="legend-key"><i class="k-bolt"></i>bolt</span><span class="legend-key"><i class="k-plate"></i>clamped parts</span><span class="legend-key"><i class="k-max"></i><span>highest preload</span></span></span></div>
+          <p class="card-note">Tightening stretches the bolt and squeezes the parts with the same force.</p>
           <div class="drawing" id="diagram"></div>
-          <div class="metrics" id="diag-metrics"></div>
+          <p class="hint" id="diagram-open" hidden>Drawn as if the joint stayed closed. It opens on one side here, so the bolt force is higher and the forces in the checks apply: see the eccentric loading card.</p>
+          <details class="how" open>
+            <summary>How to read this diagram</summary>
+            <ul>
+              <li><b>Blue line:</b> the bolt stretches like a spring as you tighten it. A flat line means a springy bolt.</li>
+              <li><b>Green line:</b> the clamped parts are squeezed. A steep line means stiff parts.</li>
+              <li><b>Where they meet</b> is the preload: the lowest one you can expect, after settling. The dashed triangle is the highest one.</li>
+              <li><b>Orange bar:</b> your axial load F<sub>A</sub>. Only the small piece above the meeting point adds to the bolt force. The rest comes off the clamping force, and what is left is F<sub>KR</sub>.</li>
+            </ul>
+          </details>
         </div>
+      </div>
+
+      <div class="card" id="explore-card">
+        <div class="card-head"><h2>Try it: what the bolt feels when the joint is pulled</h2><button type="button" class="btn btn-small" id="ex-reset">Back to your design</button></div>
+        <p class="card-note">Drag the sliders. This uses your joint, at the lowest preload after settling. The gap is exaggerated.</p>
+        <div class="explore">
+          <div class="ex-sketch" id="ex-sketch"></div>
+          <div class="ex-main">
+            <div class="ex-graph" id="ex-graph"></div>
+            <div class="ex-read" id="ex-read"></div>
+          </div>
+          <div class="ex-controls">
+            <label for="ex-pull">Outside pull <output id="ex-pull-out"></output><input type="range" id="ex-pull" min="0" max="1000" step="0.1"></label>
+            <label for="ex-pre">Preload in the bolt <output id="ex-pre-out"></output><input type="range" id="ex-pre" min="0" max="100" step="1"></label>
+          </div>
+        </div>
+        <p class="takeaway" id="ex-text" role="status"></p>
+      </div>
+
+      <div class="card" id="checks-card">
+        <div class="card-head"><h2>Design checks</h2><span class="badge">VDI 2230-1 steps</span></div>
+        <p class="card-note">The bar shows how much of each limit is used. Select a check to see what it means and what helps.</p>
+        <div class="table-wrap"><table class="data checks" id="checks"></table></div>
       </div>
 
       <div class="card" id="pat-card" hidden>
@@ -375,16 +413,16 @@
         <div class="drawing" id="ecc-curve"></div>
       </div>
 
-      <div class="card">
-        <div class="card-head"><h2>Design checks</h2><span class="badge">VDI 2230-1 steps</span></div>
-        <div class="table-wrap"><table class="data" id="checks"></table></div>
-      </div>
-
       <div class="card" id="nasa-card" hidden>
         <div class="card-head"><h2>Margins of safety (NASA-STD-5020)</h2><span class="badge" id="nasa-badge"></span></div>
         <p class="card-note">Preload range from the torque range and the uncertainty Γ, factored limit loads, MS = allowable / factored load − 1. Separation and slip use the minimum service preload, yield the maximum.</p>
         <div class="metrics" id="nasa-metrics"></div>
         <div class="table-wrap"><table class="data" id="nasa-table"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Joint stiffness and preload losses</h2></div>
+        <div class="metrics" id="diag-metrics"></div>
       </div>
 
       <div class="grid-cards">
@@ -459,8 +497,9 @@
   <dialog class="about help" id="help" aria-labelledby="help-title">
     <form method="dialog"><button class="btn btn-icon about-close" title="Close" aria-label="Close">✕</button></form>
     <h2 id="help-title">How to use the Bolted Joint Calculator</h2>
-    <p>New here? Pick an example from <b>Load application example…</b> in the toolbar, then change one value at a time and watch the results.</p>
-    <h3>Five steps</h3>
+    <p>New here? Pick a joint from <b>Examples</b> in the toolbar, then change one value at a time and watch the results. The <b>Try it</b> sliders show what the bolt feels when the joint is pulled.</p>
+    <nav class="help-nav" aria-label="Help topics"><a href="#help-steps">Five steps</a><a href="#help-terms">Key terms</a><a href="#help-galling">Galling</a><a href="#help-pattern">Bolt patterns</a><a href="#help-pry">Prying</a><a href="#help-ecc">Eccentric clamping and loading</a><a href="#help-nasa">Aerospace check (NASA-STD-5020)</a><a href="#help-lock">Locking elements</a><a href="#help-pcb">Mounting circuit boards (PCBs)</a></nav>
+    <h3 id="help-steps">Five steps</h3>
     <ol>
       <li><b>Joint type</b>: a through bolt with a nut, a bolt in a tapped hole, a bolt in a Heli-Coil (wire thread insert) or in a solid threaded insert.</li>
       <li><b>Bolt</b>: thread size, property class, head type, plain shank and washers.</li>
@@ -468,7 +507,7 @@
       <li><b>Friction &amp; tightening</b>: the surface and lubrication sets the friction range; the tightening method sets the preload scatter α<sub>A</sub>. Tighten to 90 % of the yield point (VDI default) or enter a torque.</li>
       <li><b>Loads</b> per bolt: axial (static or cyclic), transverse, extra clamp load, temperature change.</li>
     </ol>
-    <h3>Key terms</h3>
+    <h3 id="help-terms">Key terms</h3>
     <dl>
       <dt>Preload F<sub>M</sub></dt><dd>Tension in the bolt after tightening. It scatters between F<sub>M,min</sub> and F<sub>M,max</sub> = α<sub>A</sub>·F<sub>M,min</sub> because of friction and the tightening tool.</dd>
       <dt>Stress area A<sub>S</sub></dt><dd>Cross-section used for the bolt stress, with the mean of the pitch and minor diameters.</dd>
@@ -600,11 +639,22 @@
     <p class="about-meta">The FR-4 values (E<sub>z</sub>, expansion and the 100 MPa pressure limit) are estimates: no standard gives a limiting pressure for circuit boards. Use your laminate supplier's data where it matters.</p>
   </dialog>
 
+  <dialog class="about gallery" id="examples" aria-labelledby="examples-title">
+    <form method="dialog"><button class="btn btn-icon about-close" title="Close" aria-label="Close">✕</button></form>
+    <h2 id="examples-title">Examples</h2>
+    <p>Each one loads a complete joint and points out what to look for.</p>
+    <input type="search" id="ex-search" placeholder="Search, for example M8, aluminium or fatigue" aria-label="Search examples">
+    <div id="ex-list"></div>
+  </dialog>
+
+  <a class="quickbar" id="quickbar" href="#hero" hidden></a>
+
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="js/data.js?v=39"></script>
-  <script src="js/calc.js?v=39"></script>
-  <script src="js/presets.js?v=39"></script>
-  <script src="js/drawing.js?v=39"></script>
-  <script src="js/app.js?v=39"></script>
+  <script src="js/data.js?v=40"></script>
+  <script src="js/calc.js?v=40"></script>
+  <script src="js/presets.js?v=40"></script>
+  <script src="js/guide.js?v=40"></script>
+  <script src="js/drawing.js?v=40"></script>
+  <script src="js/app.js?v=40"></script>
 </body>
 </html>

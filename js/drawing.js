@@ -22,7 +22,8 @@
       `<pattern id="${id}-${name}" patternUnits="userSpaceOnUse" width="${gap}" height="${gap}" patternTransform="rotate(${angle})"><line x1="0" y1="0" x2="0" y2="${gap}" class="hatch-line"/></pattern>`;
     return `<defs>${pat('h45', 45, 6)}${pat('h135', 135, 6)}${pat('h45w', 45, 10)}${pat('h135w', 135, 3.5)}
       <marker id="${id}-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" class="arrow-head"/></marker>
-      <marker id="${id}-arrF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" class="force-head"/></marker></defs>`;
+      <marker id="${id}-arrF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" class="force-head"/></marker>
+      <linearGradient id="${id}-steel" x1="0" x2="1" y1="0" y2="0"><stop offset="0" class="sh-dark"/><stop offset=".32" class="sh-light"/><stop offset=".62" class="sh-mid"/><stop offset="1" class="sh-dark"/></linearGradient></defs>`;
   }
 
   function dimV(x, y1, y2, label, id, side) {
@@ -33,7 +34,7 @@
   }
   function dimH(y, x1, x2, label, id, above) {
     return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" class="dim" marker-start="url(#${id}-arr)" marker-end="url(#${id}-arr)"/>
-      <text x="${(x1 + x2) / 2}" y="${above ? y - 5 : y + 14}" class="dim-text" text-anchor="middle">${label}</text>`;
+      <text x="${(x1 + x2) / 2}" y="${above ? y - 7 : y + 14}" class="dim-text" text-anchor="middle">${label}</text>`;
   }
 
   // ------------------------------------------------------------------
@@ -52,15 +53,19 @@
     if (!r.esv) lower = r.nut.m + 2 * g.P + 0.6 * d;
     else { tapDepth = r.Le + Math.max(1.5 * g.P, 0.3 * d); blockH = tapDepth + 0.45 * d + 0.3 * d; lower = blockH; }
     const Htot = k + lK + lower;
-    const VW = 760, left = 150, right = 270;
-    const sc = Math.min((VW - left - right) / W, 520 / Htot);
+    // narrow: phones, without the bolt zones. The part names are listed under the drawing.
+    const narrow = !!opts.narrow;
+    const VW = narrow ? 380 : 460, left = narrow ? 76 : 152, right = 44;
+    const sc = Math.min((VW - left - right) / W, 400 / Htot);
     const cx = left + (VW - left - right) / 2;
-    const top = 34;
+    const top = 46;
+    const steel = `style="fill:url(#${id}-steel)"`;
     const X = mm => cx + mm * sc;
     const Y = mm => top + mm * sc;     // mm measured from the top of the head
     const yH = k;                       // head bearing face
     const yK = k + lK;                  // end of clamp length
-    const VH = Math.ceil(Y(Htot) + 46);
+    const dimDrop = r.esv && r.FAmax > 0 ? 58 : 22;
+    const VH = Math.ceil(Y(Htot) + dimDrop + 22);
     const out = [];
     out.push(`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Cross-section of the bolted joint">${hatchDefs(id)}`);
 
@@ -148,9 +153,9 @@
     // ---- bolt ----
     const yEnd = r.esv ? yK + r.Le : yK + r.nut.m + 2 * g.P;
     const yShankEnd = yH + r.res.ls;
-    out.push(`<rect x="${r1(X(-d / 2))}" y="${r1(Y(yH))}" width="${r1(d * sc)}" height="${r1((yEnd - yH) * sc)}" class="bolt"/>`);
+    out.push(`<rect x="${r1(X(-d / 2))}" y="${r1(Y(yH))}" width="${r1(d * sc)}" height="${r1((yEnd - yH) * sc)}" class="bolt" ${steel}/>`);
     // chamfered end
-    out.push(`<path d="M${r1(X(-d / 2))} ${r1(Y(yEnd))} L${r1(X(-g.d3 / 2))} ${r1(Y(yEnd + 0.6 * g.P))} H${r1(X(g.d3 / 2))} L${r1(X(d / 2))} ${r1(Y(yEnd))}Z" class="bolt"/>`);
+    out.push(`<path d="M${r1(X(-d / 2))} ${r1(Y(yEnd))} L${r1(X(-g.d3 / 2))} ${r1(Y(yEnd + 0.6 * g.P))} H${r1(X(g.d3 / 2))} L${r1(X(d / 2))} ${r1(Y(yEnd))}Z" class="bolt" ${steel}/>`);
     // thread minor diameter lines (drawing convention)
     out.push(`<line x1="${r1(X(-g.d3 / 2))}" y1="${r1(Y(yShankEnd))}" x2="${r1(X(-g.d3 / 2))}" y2="${r1(Y(yEnd))}" class="thread-line"/>`);
     out.push(`<line x1="${r1(X(g.d3 / 2))}" y1="${r1(Y(yShankEnd))}" x2="${r1(X(g.d3 / 2))}" y2="${r1(Y(yEnd))}" class="thread-line"/>`);
@@ -165,134 +170,237 @@
     // head
     if (opts.headType === 'shcs' || head.dk) {
       const hw = head.dk;
-      out.push(`<path d="M${r1(X(-hw / 2))} ${r1(Y(yH))} V${r1(Y(0.08 * k))} Q${r1(X(-hw / 2))} ${r1(Y(0))} ${r1(X(-hw / 2 + 0.08 * k))} ${r1(Y(0))} H${r1(X(hw / 2 - 0.08 * k))} Q${r1(X(hw / 2))} ${r1(Y(0))} ${r1(X(hw / 2))} ${r1(Y(0.08 * k))} V${r1(Y(yH))}Z" class="bolt"/>`);
+      out.push(`<path d="M${r1(X(-hw / 2))} ${r1(Y(yH))} V${r1(Y(0.08 * k))} Q${r1(X(-hw / 2))} ${r1(Y(0))} ${r1(X(-hw / 2 + 0.08 * k))} ${r1(Y(0))} H${r1(X(hw / 2 - 0.08 * k))} Q${r1(X(hw / 2))} ${r1(Y(0))} ${r1(X(hw / 2))} ${r1(Y(0.08 * k))} V${r1(Y(yH))}Z" class="bolt" ${steel}/>`);
       const sock = 0.5 * d * 0.85, depth = 0.55 * k;
       out.push(`<path d="M${r1(X(-sock))} ${r1(Y(0))} V${r1(Y(depth))} L${r1(X(0))} ${r1(Y(depth + sock * 0.5))} L${r1(X(sock))} ${r1(Y(depth))} V${r1(Y(0))}" class="socket"/>`);
     } else {
       const hw = head.s;
-      out.push(`<path d="M${r1(X(-hw / 2))} ${r1(Y(yH))} V${r1(Y(0.15 * k))} L${r1(X(-hw / 2 + 0.15 * k))} ${r1(Y(0))} H${r1(X(hw / 2 - 0.15 * k))} L${r1(X(hw / 2))} ${r1(Y(0.15 * k))} V${r1(Y(yH))}Z" class="bolt"/>`);
+      out.push(`<path d="M${r1(X(-hw / 2))} ${r1(Y(yH))} V${r1(Y(0.15 * k))} L${r1(X(-hw / 2 + 0.15 * k))} ${r1(Y(0))} H${r1(X(hw / 2 - 0.15 * k))} L${r1(X(hw / 2))} ${r1(Y(0.15 * k))} V${r1(Y(yH))}Z" class="bolt" ${steel}/>`);
       out.push(`<line x1="${r1(X(-hw / 4))}" y1="${r1(Y(0.05 * k))}" x2="${r1(X(-hw / 4))}" y2="${r1(Y(yH))}" class="thread-line"/><line x1="${r1(X(hw / 4))}" y1="${r1(Y(0.05 * k))}" x2="${r1(X(hw / 4))}" y2="${r1(Y(yH))}" class="thread-line"/>`);
     }
     // axis
-    out.push(`<line x1="${cx}" y1="${Y(-0.25 * k) - 6}" x2="${cx}" y2="${r1(Y(Htot) + 8)}" class="axis"/>`);
+    out.push(`<line x1="${cx}" y1="${r1(Y(0) - 5)}" x2="${cx}" y2="${r1(Y(Htot) + 8)}" class="axis"/>`);
 
     // ---- resilience zones (left) ----
-    const zx = 58;
+    const zx = 44;
     const zones = [
       { a: yH - r.res.lSK, b: yH, k: 'δ<tspan baseline-shift="sub" font-size="9">SK</tspan>', c: 'z1', t: 'head' },
       r.res.ls > 0 ? { a: yH, b: yShankEnd, k: 'δ<tspan baseline-shift="sub" font-size="9">1</tspan>', c: 'z2', t: 'shank' } : null,
       r.res.lGew > 0 ? { a: yShankEnd, b: yK, k: 'δ<tspan baseline-shift="sub" font-size="9">Gew</tspan>', c: 'z3', t: 'free thread' } : null,
       { a: yK, b: yK + r.res.lG, k: 'δ<tspan baseline-shift="sub" font-size="9">G</tspan>', c: 'z4', t: 'engaged' },
     ].filter(Boolean);
+    if (!narrow) {
     zones.forEach(z => {
       out.push(`<rect x="${zx}" y="${r1(Y(z.a))}" width="7" height="${r1(Math.max(1.5, (z.b - z.a) * sc))}" class="zone ${z.c}"/>`);
       out.push(`<text x="${zx - 5}" y="${r1(Y((z.a + z.b) / 2) + 4)}" class="zone-text" text-anchor="end">${z.k}</text>`);
     });
     out.push(`<rect x="${zx + 9}" y="${r1(Y(yK))}" width="7" height="${r1(r.res.lM * sc)}" class="zone z5"/>`);
     out.push(`<text x="${zx + 20}" y="${r1(Y(yK + r.res.lM) + 12)}" class="zone-text">δ<tspan baseline-shift="sub" font-size="9">M</tspan></text>`);
-    out.push(`<text x="${zx - 46}" y="${top - 14}" class="zone-title">Bolt zones</text>`);
+    out.push(`<text x="4" y="12" class="zone-title">Bolt zones</text>`);
+    }
 
     // ---- dimensions ----
     const xDim = X(-W / 2) - 14;
     out.push(dimV(xDim, Y(yH), Y(yK), 'l<tspan baseline-shift="sub" font-size="9">K</tspan> = ' + f(lK), id, 'left'));
     if (r.esv) out.push(dimV(xDim, Y(yK), Y(yK + r.Le), 'l<tspan baseline-shift="sub" font-size="9">e</tspan> = ' + f(r.Le), id, 'left'));
-    out.push(dimH(Y(-0.25 * k) - 2, X(-r.dW / 2), X(r.dW / 2), 'd<tspan baseline-shift="sub" font-size="9">W</tspan> = ' + f(r.dW, 1), id, true));
-    const yB = Y(Htot) + 22;
+    out.push(dimH(top - 14, X(-r.dW / 2), X(r.dW / 2), 'd<tspan baseline-shift="sub" font-size="9">W</tspan> = ' + f(r.dW, 1), id, true).replace(/y="[\d.]+" class="dim-text"/, `y="${top - 23}" class="dim-text"`));
+    const yB = Y(Htot) + dimDrop;
     const DAshow = r.DA > 0 ? r.DA : DAgr;
     out.push(dimH(yB, X(-Math.min(DAshow, W) / 2), X(Math.min(DAshow, W) / 2), (r.DA > 0 ? 'D<tspan baseline-shift="sub" font-size="9">A</tspan> = ' : 'D<tspan baseline-shift="sub" font-size="9">A,Gr</tspan> = ') + f(DAshow, 1), id, false));
-    // cone angle label
-    const zc = r.esv ? lK * 0.55 : lK * 0.3;
-    const rc = Math.min(capR, r.dW / 2 + zc * tp);
-    out.push(`<text x="${r1(X(rc) + 6)}" y="${r1(Y(yH + zc))}" class="cone-text">φ = ${f(pr.phi, 1)}°</text>`);
+    let topWashers = 0;
+    for (const l of r.layers) { if (l.kind !== 'washer') break; topWashers += l.t; }
 
-    // ---- layer labels (right) ----
-    const lx = VW - right + 12;
-    let lastY = -99;
-    labels.sort((a, b) => a.y - b.y).forEach(L => {
-      let ty = Math.max(L.y + 4, lastY + 16);
-      lastY = ty;
-      out.push(`<line x1="${r1(L.x + 2)}" y1="${r1(L.y)}" x2="${lx - 4}" y2="${r1(ty - 4)}" class="leader"/>`);
-      out.push(`<text x="${lx}" y="${r1(ty)}" class="lbl">${esc(L.text)}</text>`);
-    });
-    // force arrows
+    // ---- axial load: pulls the clamped parts apart, on both sides of the axis ----
     if (r.FAmax > 0) {
-      const fx = r1(X((head.s || head.dk) / 2) + 22);
-      out.push(`<line x1="${fx}" y1="${r1(Y(yH * 0.6))}" x2="${fx}" y2="${r1(Y(yH * 0.6) - 30)}" class="force" marker-end="url(#${id}-arrF)"/><text x="${fx + 6}" y="${r1(Y(yH * 0.6) - 14)}" class="force-text">F<tspan baseline-shift="sub" font-size="9">A</tspan></text>`);
+      const zt = yH + topWashers;
+      let zb = yK;
+      if (r.esv) zb = yK + blockH;
+      else for (let i = r.layers.length - 1; i >= 0 && r.layers[i].kind === 'washer'; i--) zb -= r.layers[i].t;
+      for (const s of [-1, 1]) {
+        const fx = r1(X(s * W / 2) - s * 13);
+        out.push(`<line x1="${fx}" y1="${r1(Y(zt))}" x2="${fx}" y2="${r1(Y(zt) - 38)}" class="force" marker-end="url(#${id}-arrF)"/>`);
+        out.push(`<line x1="${fx}" y1="${r1(Y(zb))}" x2="${fx}" y2="${r1(Y(zb) + 38)}" class="force" marker-end="url(#${id}-arrF)"/>`);
+      }
+      const tx = r1(X(-W / 2) + 5), FA = 'F<tspan baseline-shift="sub" font-size="9">A</tspan>/2';
+      out.push(`<text x="${tx}" y="${r1(Y(zt) - 27)}" class="force-text halo" text-anchor="end">${FA}</text><text x="${tx}" y="${r1(Y(zb) + 36)}" class="force-text halo" text-anchor="end">${FA}</text>`);
     }
+
+    // ---- numbered parts (right), named in the list under the drawing ----
+    const lx = VW - 18;
+    let lastY = -99;
+    labels.sort((a, b) => a.y - b.y).forEach((L, i) => {
+      const ty = Math.max(L.y, lastY + 23);
+      lastY = ty;
+      out.push(`<line x1="${r1(L.x - 5)}" y1="${r1(L.y)}" x2="${lx - 10}" y2="${r1(ty)}" class="leader"/><circle cx="${r1(L.x - 5)}" cy="${r1(L.y)}" r="1.8" class="leader-dot"/>`);
+      out.push(`<circle cx="${lx}" cy="${r1(ty)}" r="10" class="num-bg"/><text x="${lx}" y="${r1(ty + 4)}" class="num-text" text-anchor="middle">${i + 1}</text>`);
+    });
     out.push('</svg>');
+    out.push('<ol class="part-key">' + labels.map(L => `<li>${esc(L.text)}</li>`).join('') + `<li class="sym-key"><b>φ</b>Cone angle ${f(pr.phi, 1)}°</li></ol>`);
     return out.join('');
   }
 
   // ------------------------------------------------------------------
+  const sub = t => `<tspan baseline-shift="sub" font-size="9">${t}</tspan>`;
+  function niceStep(max, n) {
+    const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  }
+  const tickText = (v, step) => f(v, Math.max(0, -Math.floor(Math.log10(step) + 1e-9)));
+
+  const kn = F => f(F / 1000, Math.abs(F) < 10000 ? 2 : 1);
+
   function jointDiagram(r) {
     const id = 'jd' + (++uid);
-    const VW = 560, VH = 330, L = 56, R = 150, T = 20, B = 40;
+    const VW = 460, VH = 340, L = 44, R = 116, T = 26, B = 44;
     const dS = r.res.deltaS, dP = r.res.deltaP;
     const FV = Math.max(r.FVmin, 1);
     const FMx = r.FMmax;
     const fS = FMx * dS * 1000, fP = FMx * dP * 1000; // µm at FMmax
-    const fmax = fS + fP;
-    const Fmax = Math.max(FMx, r.FVmin + r.FSA, r.FSmax) * 1.12;
-    const X = u => L + u / fmax * (VW - L - R);
-    const Yf = F => VH - B - F / Fmax * (VH - T - B);
+    const umax = (fS + fP) * 1.03;
+    const Fmax = Math.max(FMx, r.FVmin + r.FSA, r.FSmax) * 1.06;
+    const X = u => r1(L + u / umax * (VW - L - R));
+    const Yf = F => r1(VH - B - F / Fmax * (VH - T - B));
     const o = [];
-    o.push(`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Joint diagram">${hatchDefs(id)}`);
-    o.push(`<line x1="${L}" y1="${VH - B}" x2="${VW - R + 20}" y2="${VH - B}" class="ax"/><line x1="${L}" y1="${VH - B}" x2="${L}" y2="${T - 6}" class="ax"/>`);
-    o.push(`<text x="${VW - R + 20}" y="${VH - B + 26}" class="ax-text" text-anchor="end">elongation f (µm)</text>`);
-    o.push(`<text x="${L - 8}" y="${T}" class="ax-text" text-anchor="end">F (kN)</text>`);
-    // FMmax triangle (dashed)
+    o.push(`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Joint diagram: force against elongation of bolt and clamped parts">${hatchDefs(id)}`);
+    const sF = niceStep(Fmax / 1000, 5), sU = niceStep(umax, 5);
+    for (let v = 0; v <= Fmax / 1000 + 1e-9; v += sF) o.push(`<line x1="${L}" y1="${Yf(v * 1000)}" x2="${VW - R}" y2="${Yf(v * 1000)}" class="grid"/><text x="${L - 6}" y="${Yf(v * 1000) + 4}" class="tick" text-anchor="end">${tickText(v, sF)}</text>`);
+    for (let u = sU; u <= umax; u += sU) o.push(`<line x1="${X(u)}" y1="${VH - B}" x2="${X(u)}" y2="${VH - B + 4}" class="ax"/><text x="${X(u)}" y="${VH - B + 16}" class="tick" text-anchor="middle">${tickText(u, sU)}</text>`);
+    o.push(`<text x="${VW - R}" y="${VH - 6}" class="ax-text" text-anchor="end">elongation (µm)</text><text x="4" y="12" class="ax-text">force (kN)</text>`);
+    // triangle right after tightening with the highest preload (dashed)
     o.push(`<path d="M${X(0)} ${Yf(0)} L${X(fS)} ${Yf(FMx)} L${X(fS + fP)} ${Yf(0)}" class="tri-max"/>`);
-    // service triangle at FVmin
+    // working triangle at the lowest preload after settling
     const fSV = FV * dS * 1000, fPV = FV * dP * 1000;
-    const x0 = fS - fSV; // keep the same apex x-position family: shift so the bolt line passes through the origin
-    o.push(`<path d="M${X(0)} ${Yf(0)} L${X(fSV)} ${Yf(FV)}" class="bolt-line"/>`);
-    o.push(`<path d="M${X(fSV)} ${Yf(FV)} L${X(fSV + fPV)} ${Yf(0)}" class="plate-line"/>`);
-    // load
-    const df = r.FSA * dS * 1000;
-    const xl = X(fSV + df);
-    const FS = FV + r.FSA, FK = FV - r.FPA;
-    if (r.FAmax > 0) {
-      o.push(`<line x1="${X(fSV)}" y1="${Yf(FV)}" x2="${xl}" y2="${Yf(FS)}" class="bolt-line"/>`);
-      o.push(`<line x1="${xl}" y1="${Yf(FS)}" x2="${xl}" y2="${Yf(Math.max(0, FK))}" class="fa-line"/>`);
-      o.push(`<line x1="${xl}" y1="${Yf(Math.max(0, FK))}" x2="${xl}" y2="${Yf(0)}" class="fkr-line"/>`);
-    }
-    o.push(`<circle cx="${X(fSV)}" cy="${Yf(FV)}" r="3" class="pt"/>`);
-    // annotations right
-    const ax = VW - R + 28;
-    const lab = (F, t, cls) => `<line x1="${X(0)}" y1="${Yf(F)}" x2="${ax - 4}" y2="${Yf(F)}" class="guide"/><text x="${ax}" y="${Yf(F) + 4}" class="ann ${cls || ''}">${t}</text>`;
+    o.push(`<path d="M${X(0)} ${Yf(0)} L${X(fSV)} ${Yf(FV)} L${X(fSV)} ${Yf(0)}Z" class="tri-bolt"/><path d="M${X(fSV)} ${Yf(0)} L${X(fSV)} ${Yf(FV)} L${X(fSV + fPV)} ${Yf(0)}Z" class="tri-plate"/>`);
+    const xl = X(fSV + r.FSA * dS * 1000);
+    const FS = FV + r.FSA, FK = FV - r.FPA, FK0 = Math.max(0, FK);
     const items = [
-      [FMx, 'F<tspan baseline-shift="sub" font-size="9">M,max</tspan> ' + f(FMx / 1000, 1) + ' kN', 'muted'],
-      [FV, 'F<tspan baseline-shift="sub" font-size="9">V,min</tspan> ' + f(FV / 1000, 1) + ' kN', ''],
+      [FMx, `F${sub('M,max')} ${kn(FMx)} kN`, 'muted', X(fS)],
+      [FV, `F${sub('V,min')} ${kn(FV)} kN`, 'bolt', X(fSV)],
     ];
     if (r.FAmax > 0) {
-      items.push([FS, 'F<tspan baseline-shift="sub" font-size="9">V</tspan> + F<tspan baseline-shift="sub" font-size="9">SA</tspan> ' + f(FS / 1000, 1) + ' kN', 'bolt']);
-      items.push([Math.max(0, FK), 'F<tspan baseline-shift="sub" font-size="9">KR,min</tspan> ' + f(FK / 1000, 1) + ' kN', FK > 0 ? 'ok' : 'err']);
+      items.push([FS, `F${sub('V')} + F${sub('SA')} ${kn(FS)} kN`, 'fa', xl]);
+      items.push([FK0, `F${sub('KR,min')} ${kn(FK)} kN`, FK > 0 ? 'ok' : 'err', xl]);
     }
-    items.sort((a, b) => b[0] - a[0]);
-    let lastY = -99;
-    items.forEach(([F, t, c]) => {
-      let yy = Yf(F);
-      if (yy - lastY < 17) yy = lastY + 17;
-      lastY = yy;
-      o.push(`<line x1="${X(0)}" y1="${Yf(F)}" x2="${ax - 4}" y2="${yy}" class="guide"/><text x="${ax}" y="${yy + 4}" class="ann ${c}">${t}</text>`);
-    });
-    // labels on the lines
-    o.push(`<text x="${X(fSV * 0.45) - 8}" y="${Yf(FV * 0.45) - 6}" class="ann bolt" text-anchor="end">bolt</text>`);
-    o.push(`<text x="${X(fSV + fPV * 0.55) + 6}" y="${Yf(FV * 0.45) - 6}" class="ann plate">clamped parts</text>`);
-    if (r.FAmax > 0) o.push(`<text x="${xl + 5}" y="${(Yf(FS) + Yf(Math.max(0, FK))) / 2 + 4}" class="ann fa">F<tspan baseline-shift="sub" font-size="9">A</tspan></text>`);
-    // embedding loss
-    if (r.FZ > 0) o.push(`<text x="${L + 6}" y="${VH - B + 26}" class="ann muted">F<tspan baseline-shift="sub" font-size="9">Z</tspan> = ${f(r.FZ / 1000, 2)} kN embedding · Φ<tspan baseline-shift="sub" font-size="9">n</tspan> = ${f(r.Phi, 3)}</text>`);
-    // ticks
-    for (let i = 1; i <= 4; i++) {
-      const F = Fmax / 4.6 * i;
-      const val = F / 1000;
-      o.push(`<text x="${L - 6}" y="${Yf(F) + 4}" class="tick" text-anchor="end">${f(val, val < 10 ? 1 : 0)}</text><line x1="${L - 3}" y1="${Yf(F)}" x2="${L}" y2="${Yf(F)}" class="ax"/>`);
-      const u = fmax / 4.6 * i;
-      o.push(`<text x="${X(u)}" y="${VH - B + 13}" class="tick" text-anchor="middle">${f(u, 0)}</text>`);
+    items.sort((p, q) => q[0] - p[0]);
+    // spread the labels, then push them up again if they run below the axis
+    const ys = [];
+    items.forEach((it, i) => ys.push(Math.max(Yf(it[0]), i ? ys[i - 1] + 18 : -99)));
+    for (let i = ys.length - 1, lim = VH - B - 2; i >= 0; i--, lim -= 18) ys[i] = Math.min(ys[i], lim);
+    const ax = VW - R + 10;
+    items.forEach((it, i) => o.push(`<path d="M${it[3]} ${Yf(it[0])} H${VW - R - 8} L${ax - 3} ${ys[i]}" class="guide"/><text x="${ax}" y="${ys[i] + 4}" class="ann ${it[2]}">${it[1]}</text>`));
+    o.push(`<path d="M${X(0)} ${Yf(0)} L${X(fSV)} ${Yf(FV)}" class="bolt-line"/><path d="M${X(fSV)} ${Yf(FV)} L${X(fSV + fPV)} ${Yf(0)}" class="plate-line"/>`);
+    if (r.FAmax > 0) {
+      o.push(`<line x1="${X(fSV)}" y1="${Yf(FV)}" x2="${xl}" y2="${Yf(FS)}" class="bolt-line"/>`);
+      o.push(`<line x1="${xl}" y1="${Yf(FK0)}" x2="${xl}" y2="${Yf(0)}" class="fkr-line"/><line x1="${xl}" y1="${Yf(FS)}" x2="${xl}" y2="${Yf(FK0)}" class="fa-line"/>`);
+      if (Yf(FK0) - Yf(FS) > 24) o.push(`<text x="${xl - 7}" y="${r1((Yf(FS) + Yf(FK0)) / 2 + 6)}" class="ann fa halo" text-anchor="end">F${sub('A')}</text>`);
     }
-    void x0;
+    o.push(`<circle cx="${X(fSV)}" cy="${Yf(FV)}" r="3.2" class="pt"/>`);
+    o.push(`<line x1="${L}" y1="${VH - B}" x2="${VW - R}" y2="${VH - B}" class="ax"/><line x1="${L}" y1="${VH - B}" x2="${L}" y2="${T - 6}" class="ax"/>`);
     o.push('</svg>');
     return o.join('');
+  }
+
+  // ------------------------------------------------------------------
+  // Load explorer: bolt and clamp force for a centred pull F and a preload FV.
+  // Closed joint: F_S = F_V + Φ·F, F_K = F_V − (1 − Φ)·F. Open joint: the bolt carries all of F.
+  function loadState(r, F, FV) {
+    const Fopen = FV / (1 - r.Phi), open = F >= Fopen;
+    return { F, FV, Fopen, open, FS: open ? F : FV + r.Phi * F, FK: open ? 0 : FV - (1 - r.Phi) * F };
+  }
+
+  function loadSketch(r, st, Fmax) {
+    const id = 'ls' + (++uid), cx = 140, steel = `style="fill:url(#${id}-steel)"`;
+    const gap = st.open && st.F > 0 ? 7 + 15 * Math.min(1, (st.F - st.Fopen) / Math.max(Fmax - st.Fopen, 1e-9)) : 0;
+    const u = -gap / 2, d = gap / 2, yi = 150;
+    const o = [`<svg viewBox="0 0 280 300" role="img" aria-label="${st.open ? 'The joint has opened' : 'The joint is closed'}">${hatchDefs(id)}`];
+    // plates
+    for (const [y, h] of [[yi - 46 + u, 'h45'], [yi + d, 'h135']]) {
+      o.push(`<rect x="40" y="${r1(y)}" width="200" height="46" rx="2" class="layer m-steel"/><rect x="40" y="${r1(y)}" width="200" height="46" fill="url(#${id}-${h})" class="hatch-fill"/>`);
+    }
+    // clamping between the plates: arrows shrink with the clamp force
+    const k = Math.max(0, Math.min(1, st.FK / Math.max(r.FVmin, 1e-9)));
+    if (k > 0.01) {
+      o.push(`<rect x="${r1(cx - 24 - 46 * 1)}" y="${yi - 2.5}" width="140" height="5" class="press" style="opacity:${r1(k * 10) / 10}"/>`);
+      const len = 8 + 26 * k;
+      for (const x of [cx - 56, cx - 36, cx + 36, cx + 56]) {
+        o.push(`<path d="M${x} ${r1(yi - 4 - len)} V${yi - 4}" class="press-arrow" marker-end="url(#${id}-p)"/><path d="M${x} ${r1(yi + 4 + len)} V${yi + 4}" class="press-arrow" marker-end="url(#${id}-p)"/>`);
+      }
+    }
+    o.push(`<defs><marker id="${id}-big" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9z" class="force-head"/></marker><marker id="${id}-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 1L10 5L0 9z" class="press-head"/></marker></defs>`);
+    // bolt
+    const yh = yi - 46 + u, yn = yi + 46 + d;
+    o.push(`<rect x="${cx - 13}" y="${r1(yh)}" width="26" height="${r1(yn - yh + 34)}" class="bolt" ${steel}/>`);
+    for (let y = yn + 26; y < yn + 33; y += 3) o.push(`<line x1="${cx - 13}" y1="${r1(y)}" x2="${cx + 13}" y2="${r1(y)}" class="thread-line"/>`);
+    o.push(`<rect x="${cx - 13}" y="${r1(yh)}" width="26" height="${r1(yn - yh)}" class="tension" style="opacity:${r1(Math.min(0.85, 0.85 * st.FS / r.F02) * 100) / 100}"/>`);
+    o.push(`<rect x="${cx - 27}" y="${r1(yh - 22)}" width="54" height="22" rx="3" class="bolt" ${steel}/><rect x="${cx - 27}" y="${r1(yn)}" width="54" height="24" rx="2" class="bolt" ${steel}/>`);
+    // pull
+    if (st.F > 0) {
+      const len = 24 + 30 * Math.min(1, st.F / Fmax);
+      for (const x of [58, 222]) o.push(`<line x1="${x}" y1="${r1(yh)}" x2="${x}" y2="${r1(yh - len)}" class="force big" marker-end="url(#${id}-big)"/><line x1="${x}" y1="${r1(yn)}" x2="${x}" y2="${r1(yn + len)}" class="force big" marker-end="url(#${id}-big)"/>`);
+      o.push(`<text x="${cx}" y="24" class="force-text" text-anchor="middle">pull ${f(st.F / 1000)} kN</text>`);
+    }
+    const msg = st.FS > r.F02 ? 'Bolt past its yield point' : gap ? 'Joint open' : 'Joint closed';
+    o.push(`<text x="${cx}" y="290" class="sketch-state ${st.FS > r.F02 || gap ? 'err' : 'ok'}" text-anchor="middle">${msg}</text></svg>`);
+    return o.join('');
+  }
+
+  function loadGraph(r, st, Fmax) {
+    const VW = 460, VH = 300, L = 44, R = 14, T = 26, B = 42;
+    const top0 = Math.max(Fmax, st.FV, r.FVmin), showY = r.F02 < 2.2 * top0;
+    const ymax = (showY ? Math.max(top0, r.F02) : top0) * 1.1;
+    const X = F => r1(L + F / Fmax * (VW - L - R)), Yf = F => r1(VH - B - F / ymax * (VH - T - B));
+    const o = [`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Bolt force and clamp force against the outside pull">`];
+    const sy = niceStep(ymax / 1000, 5), sx = niceStep(Fmax / 1000, 6);
+    for (let v = 0; v <= ymax / 1000 + 1e-9; v += sy) o.push(`<line x1="${L}" y1="${Yf(v * 1000)}" x2="${VW - R}" y2="${Yf(v * 1000)}" class="grid"/><text x="${L - 6}" y="${Yf(v * 1000) + 4}" class="tick" text-anchor="end">${tickText(v, sy)}</text>`);
+    for (let v = 0; v <= Fmax / 1000 + 1e-9; v += sx) o.push(`<text x="${X(v * 1000)}" y="${VH - B + 16}" class="tick" text-anchor="middle">${tickText(v, sx)}</text>`);
+    o.push(`<text x="4" y="12" class="ax-text">force (kN)</text><text x="${VW - R}" y="${VH - 6}" class="ax-text" text-anchor="end">outside pull (kN)</text>`);
+    if (st.Fopen < Fmax) o.push(`<rect x="${X(st.Fopen)}" y="${T}" width="${r1(X(Fmax) - X(st.Fopen))}" height="${VH - T - B}" class="open-zone"/>`);
+    if (showY) o.push(`<line x1="${L}" y1="${Yf(r.F02)}" x2="${VW - R}" y2="${Yf(r.F02)}" class="yield-line"/><text x="${VW - R - 4}" y="${Yf(r.F02) - 6}" class="ann err halo" text-anchor="end">bolt yields</text>`);
+    if (r.FAmax > 0 && r.FAmax <= Fmax) o.push(`<line x1="${X(r.FAmax)}" y1="${T}" x2="${X(r.FAmax)}" y2="${VH - B}" class="dl"/>`);
+    o.push(`<line x1="${X(0)}" y1="${Yf(0)}" x2="${X(Fmax)}" y2="${Yf(Fmax)}" class="nopre-line"/>`);
+    const fo = Math.min(st.Fopen, Fmax), at = F => loadState(r, F, st.FV);
+    o.push(`<path d="M${X(0)} ${Yf(st.FV)} L${X(fo)} ${Yf(at(fo * 0.999999).FK)} H${X(Fmax)}" class="plate-line"/>`);
+    o.push(`<path d="M${X(0)} ${Yf(st.FV)} L${X(fo)} ${Yf(at(fo).FS)} L${X(Fmax)} ${Yf(at(Fmax).FS)}" class="bolt-line"/>`);
+    if (st.FV > 0 && st.Fopen < Fmax) {
+      const left = X(fo) > L + 150;
+      o.push(`<circle cx="${X(fo)}" cy="${Yf(fo)}" r="3.5" class="pt"/><text x="${left ? X(fo) - 8 : X(fo) + 12}" y="${left ? Yf(fo) - 10 : Yf(fo) + 18}" class="ann halo" text-anchor="${left ? 'end' : 'start'}">joint opens at ${f(st.Fopen / 1000)} kN</text>`);
+    }
+    if (r.FAmax > 0 && r.FAmax <= Fmax) o.push(`<text x="${X(r.FAmax) + 5}" y="${VH - B - 7}" class="ann muted halo">your load</text>`);
+    o.push(`<line x1="${X(st.F)}" y1="${T}" x2="${X(st.F)}" y2="${VH - B}" class="cursor"/><circle cx="${X(st.F)}" cy="${Yf(st.FK)}" r="5" class="dot-clamp"/><circle cx="${X(st.F)}" cy="${Yf(st.FS)}" r="5" class="dot-bolt"/>`);
+    o.push(`<line x1="${L}" y1="${VH - B}" x2="${VW - R}" y2="${VH - B}" class="ax"/><line x1="${L}" y1="${VH - B}" x2="${L}" y2="${T - 6}" class="ax"/></svg>`);
+    return o.join('');
+  }
+
+  // ------------------------------------------------------------------
+  // Small picture of an example for the gallery (not to scale).
+  function thumb(s, D) {
+    const o = ['<svg viewBox="0 0 120 76" aria-hidden="true">'];
+    if (s.patOn) {
+      const pts = root.BJ_CALC.patternBolts(s), xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const sc = Math.min(84 / Math.max(x1 - x0, 1), 44 / Math.max(y1 - y0, 1));
+      const X = x => r1(60 + (x - (x0 + x1) / 2) * sc), Y = y => r1(38 - (y - (y0 + y1) / 2) * sc);
+      if (s.patType === 'circle') o.push('<circle cx="60" cy="38" r="33" class="pat-flange"/><circle cx="60" cy="38" r="22" class="pat-axis" fill="none"/>');
+      else o.push(`<rect x="${X(x0) - 11}" y="${Y(y1) - 11}" width="${r1((x1 - x0) * sc + 22)}" height="${r1((y1 - y0) * sc + 22)}" rx="3" class="pat-flange"/>`);
+      pts.forEach(p => o.push(`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.2" class="bolt"/>`));
+      return o.join('') + '</svg>';
+    }
+    const nut = s.joint === 'nut', ecc = s.eccOn ? -14 : 0, cx = 60 + ecc;
+    const tot = s.plates.reduce((a, p) => a + p.t, 0), H = nut ? 32 : 22;
+    const cls = m => 'layer m-' + String((D.MATERIALS[m] || {}).group || 'Steel').toLowerCase().replace(/\s+/g, '');
+    let y = 20;
+    s.plates.forEach(p => { const h = Math.max(4, H * p.t / tot); o.push(`<rect x="18" y="${r1(y)}" width="84" height="${r1(h)}" class="${cls(p.mat)}"/>`); y += h; });
+    if (!nut) {
+      o.push(`<rect x="18" y="${r1(y)}" width="84" height="28" class="${cls(s.tapMat)}"/>`);
+      if (s.joint === 'insert') o.push(`<rect x="${cx - 11}" y="${r1(y)}" width="22" height="20" class="insert"/>`);
+      if (s.joint === 'helicoil') for (let i = 0; i < 5; i++) o.push(`<rect x="${cx - 9}" y="${r1(y + 1 + i * 4)}" width="18" height="2" class="coil"/>`);
+    }
+    o.push(`<rect x="${cx - 6}" y="20" width="12" height="${r1(y - 20 + (nut ? 16 : 19))}" class="bolt"/><rect x="${cx - 11}" y="10" width="22" height="10" rx="1.5" class="bolt"/>`);
+    if (nut) o.push(`<rect x="${cx - 11}" y="${r1(y)}" width="22" height="11" rx="1" class="bolt"/>`);
+    if (s.pryOn) o.push('<rect x="88" y="2" width="14" height="19" class="layer m-steel"/>');
+    const up = (x, yy) => `<path d="M${x} ${yy} v-9" class="force"/><path d="M${x - 4} ${yy - 8} h8 l-4 -7z" class="force-head"/>`;
+    if (s.eccOn) o.push(up(92, 18));
+    return o.join('') + '</svg>';
   }
 
   // ------------------------------------------------------------------
@@ -362,7 +470,7 @@
 
   // ------------------------------------------------------------------
   function frictionChart(r) {
-    const VW = 560, VH = 260, L = 50, R = 20, T = 16, B = 38;
+    const VW = 560, VH = 260, L = 50, R = 20, T = 28, B = 38;
     const muA = 0.05, muB = Math.max(0.3, r.muGmax + 0.06);
     const C = root.BJ_CALC;
     const pts = C.preloadVsFriction(r, muA, muB, 60);
@@ -374,24 +482,25 @@
     o.push(`<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Preload against thread friction">`);
     o.push(`<rect x="${X(r.muGmin)}" y="${T}" width="${Math.max(1, X(r.muGmax) - X(r.muGmin))}" height="${VH - T - B}" class="band"/>`);
     o.push(`<line x1="${L}" y1="${VH - B}" x2="${VW - R}" y2="${VH - B}" class="ax"/><line x1="${L}" y1="${VH - B}" x2="${L}" y2="${T}" class="ax"/>`);
-    for (let i = 0; i <= 4; i++) {
-      const F = Fmax / 4 * i;
-      o.push(`<line x1="${L}" y1="${Yf(F)}" x2="${VW - R}" y2="${Yf(F)}" class="grid"/><text x="${L - 6}" y="${Yf(F) + 4}" class="tick" text-anchor="end">${f(F / 1000, F / 1000 < 10 ? 1 : 0)}</text>`);
+    const step = niceStep(Fmax / 1000, 5);
+    for (let v = 0; v <= Fmax / 1000 + 1e-9; v += step) {
+      const F = v * 1000;
+      o.push(`<line x1="${L}" y1="${Yf(F)}" x2="${VW - R}" y2="${Yf(F)}" class="grid"/><text x="${L - 6}" y="${Yf(F) + 4}" class="tick" text-anchor="end">${tickText(v, step)}</text>`);
     }
     for (let mu = 0.05; mu <= muB + 1e-9; mu += 0.05) o.push(`<text x="${X(mu)}" y="${VH - B + 14}" class="tick" text-anchor="middle">${mu.toFixed(2)}</text>`);
     o.push(`<text x="${VW - R}" y="${VH - 6}" class="ax-text" text-anchor="end">thread friction μ<tspan baseline-shift="sub" font-size="9">G</tspan> (μ<tspan baseline-shift="sub" font-size="9">K</tspan> scaled)</text>`);
-    o.push(`<text x="${L + 4}" y="${T + 10}" class="ax-text">F<tspan baseline-shift="sub" font-size="9">M</tspan> (kN)</text>`);
+    o.push(`<text x="4" y="13" class="ax-text">F<tspan baseline-shift="sub" font-size="9">M</tspan> (kN)</text>`);
     const line = (arr, cls) => `<path d="M${arr.map(p => r1(X(p.mu)) + ' ' + r1(Yf(p.F))).join('L')}" class="${cls}"/>`;
     o.push(line(yieldPts, 'yield-line'));
     o.push(`<line x1="${L}" y1="${Yf(r.FMerf)}" x2="${VW - R}" y2="${Yf(r.FMerf)}" class="req-line"/>`);
     o.push(line(pts, 'fm-line'));
-    const lbl = (x, y, t, cls) => `<text x="${x}" y="${y}" class="ann ${cls}">${t}</text>`;
-    o.push(`<text x="${VW - R - 4}" y="${Yf(yieldPts[yieldPts.length - 1].F) - 6}" class="ann err" text-anchor="end">yield point (ν = 100 %)</text>`);
+    const lbl = (x, y, t, cls) => `<text x="${x}" y="${y}" class="ann halo ${cls}">${t}</text>`;
+    o.push(`<text x="${VW - R - 4}" y="${r1(Yf(yieldPts[34].F) - 6)}" class="ann err halo" text-anchor="end">yield point (ν = 100 %)</text>`);
     o.push(lbl(L + 6, Yf(r.FMerf) + 14, 'F<tspan baseline-shift="sub" font-size="9">M,erf</tspan> required ' + f(r.FMerf / 1000, 1) + ' kN', 'warn'));
     const pMin = { mu: r.muGmin, F: r.MA / r.Kmin }, pMax = { mu: r.muGmax, F: r.MA / r.Kmax };
     o.push(`<circle cx="${X(pMin.mu)}" cy="${Yf(pMin.F)}" r="4" class="pt"/><circle cx="${X(pMax.mu)}" cy="${Yf(pMax.F)}" r="4" class="pt"/>`);
-    o.push(lbl(X(pMin.mu) + 7, Yf(pMin.F) - 7, f(pMin.F / 1000, 1) + ' kN', 'bolt'));
-    o.push(lbl(X(pMax.mu) + 7, Yf(pMax.F) - 7, f(pMax.F / 1000, 1) + ' kN', 'bolt'));
+    o.push(`<text x="${X(pMin.mu) - 7}" y="${Yf(pMin.F) + 15}" class="ann halo bolt" text-anchor="end">${kn(pMin.F)} kN</text>`);
+    o.push(lbl(X(pMax.mu) + 7, Yf(pMax.F) - 7, kn(pMax.F) + ' kN', 'bolt'));
     o.push(lbl(X(muB) - 190, Yf(pts[pts.length - 1].F) + 16, 'preload at M<tspan baseline-shift="sub" font-size="9">A</tspan> = ' + f(r.MA / 1000, 1) + ' N·m', 'bolt'));
     o.push('</svg>');
     return o.join('');
@@ -445,7 +554,7 @@
       const o = P.method === 'heel' ? { x: -P.c * P.u.x, y: -P.c * P.u.y } : { x: 0, y: 0 };
       out.push(`<line x1="${r1(X(o.x - L * v.x))}" y1="${r1(Y(o.y - L * v.y))}" x2="${r1(X(o.x + L * v.x))}" y2="${r1(Y(o.y + L * v.y))}" class="pat-axis"/>`);
       const lx = X(o.x + L * v.x), ly = Y(o.y + L * v.y);
-      out.push(`<text x="${r1(lx + 4)}" y="${r1(ly - 4)}" class="pat-axis-text">${P.method === 'heel' ? 'heel line' : 'neutral axis'}</text>`);
+      out.push(`<text x="${r1(lx + 4)}" y="${r1(v.y < -0.05 ? ly + 16 : ly - 4)}" class="pat-axis-text halo">${P.method === 'heel' ? 'heel line' : 'neutral axis'}</text>`);
     }
     // bolts
     const maxQ = Math.max(...P.bolts.map(b => b.FQ), 1e-9);
@@ -587,7 +696,7 @@
     dimRow(X(xU), yBot + 2, 'u = ' + f(e.u, 1));
     // c_T from V to U
     dims.push(`<line x1="${r1(X(xV))}" y1="${yBot + 2}" x2="${r1(X(xV))}" y2="${y + 4}" class="ext"/><line x1="${r1(X(xU))}" y1="${y - 20}" x2="${r1(X(xU))}" y2="${y + 4}" class="ext"/>`);
-    dims.push(`<line x1="${r1(X(xV))}" y1="${y}" x2="${r1(X(xU))}" y2="${y}" class="dim" marker-start="url(#${id}-arr)" marker-end="url(#${id}-arr)"/><text x="${r1((X(xV) + X(xU)) / 2)}" y="${y - 5}" text-anchor="middle" class="dim-text">c<tspan baseline-shift="sub" font-size="9">T</tspan> = ${f(e.cT, 0)} (b<tspan baseline-shift="sub" font-size="9">T</tspan> = ${f(e.bT, 0)})</text>`);
+    dims.push(`<line x1="${r1(X(xV))}" y1="${y}" x2="${r1(X(xU))}" y2="${y}" class="dim" marker-start="url(#${id}-arr)" marker-end="url(#${id}-arr)"/><text x="${r1((X(xV) + X(xU)) / 2)}" y="${y - 8}" text-anchor="middle" class="dim-text">c<tspan baseline-shift="sub" font-size="9">T</tspan> = ${f(e.cT, 0)} (b<tspan baseline-shift="sub" font-size="9">T</tspan> = ${f(e.bT, 0)})</text>`);
     // extension lines from the axis
     dims.unshift(`<line x1="${r1(cx)}" y1="${yBot + 20}" x2="${r1(cx)}" y2="${y - 20}" class="ext"/>`);
     out.push(dims.join(''));
@@ -689,7 +798,7 @@
         if (!PL.act[j * PL.nx + i]) continue;
         const q = [j * (PL.nx + 1) + i, j * (PL.nx + 1) + i + 1, (j + 1) * (PL.nx + 1) + i + 1, (j + 1) * (PL.nx + 1) + i];
         const v = q.reduce((s, k) => s + (w[k] || 0), 0) / 4, a = Math.min(1, Math.abs(v) / wM);
-        out.push(`<rect x="${r1(X(PL.xs[i]))}" y="${r1(Y(PL.ys[j + 1]))}" width="${r1((PL.xs[i + 1] - PL.xs[i]) * sc)}" height="${r1((PL.ys[j + 1] - PL.ys[j]) * sc)}" shape-rendering="crispEdges" fill="${v >= 0 ? 'var(--accent)' : 'var(--text-3)'}" fill-opacity="${(0.06 + 0.8 * a).toFixed(2)}"/>`);
+        out.push(`<rect x="${r1(X(PL.xs[i]))}" y="${r1(Y(PL.ys[j + 1]))}" width="${r1((PL.xs[i + 1] - PL.xs[i]) * sc + (i < PL.nx - 1 ? 0.8 : 0))}" height="${r1((PL.ys[j + 1] - PL.ys[j]) * sc + (j > 0 ? 0.8 : 0))}" shape-rendering="crispEdges" style="fill:color-mix(in srgb, ${v >= 0 ? 'var(--accent)' : 'var(--text-3)'} ${(6 + 80 * a).toFixed(0)}%, var(--surface))"/>`);
       }
       const o = PL.outline;
       out.push(o.type === 'disc' ? `<circle cx="${r1(X(o.x0))}" cy="${r1(Y(o.y0))}" r="${r1(o.R * sc)}" fill="none" stroke="currentColor" stroke-opacity=".7"/>`
@@ -717,5 +826,5 @@
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 
-  root.BJ_DRAW = { jointSection, jointDiagram, threadDetail, frictionChart, torqueBar, patternView, pryView, eccView, eccCurve, flexView, plateView };
+  root.BJ_DRAW = { loadState, loadSketch, loadGraph, thumb, jointSection, jointDiagram, threadDetail, frictionChart, torqueBar, patternView, pryView, eccView, eccCurve, flexView, plateView };
 })(window);

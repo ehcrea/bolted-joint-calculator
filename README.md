@@ -30,13 +30,15 @@ A browser-based tool for engineers, makers, designers and students to **size and
 
 - Cross-section of the joint with the **deformation cone** (angle φ, D<sub>A,Gr</sub>), each clamped part and washer, the engaged thread, the coil or insert, and the **bolt zones** used for the resilience
 - **Joint diagram** (force against elongation) with F<sub>M,max</sub>, F<sub>V,min</sub>, F<sub>SA</sub>, F<sub>PA</sub> and F<sub>KR</sub>
+- **Try it** sliders: pull on your own joint and change its preload, and see the bolt force, the clamping left and the moment the joint opens
+- **Design checks** with a bar for the share of each limit used, and a plain-language explanation and remedy for every check
 - **ISO thread profile** with d, d<sub>2</sub>, d<sub>S</sub>, d<sub>3</sub> and the stress area A<sub>S</sub> compared with A<sub>d3</sub> and the nominal area
 - **Preload against friction** at the tightening torque, with the yield limit and the required preload
 - **Calculation steps** R0 to R13 with formulas and substituted values
 
 ## Examples
 
-31 application examples, sorted from the smallest bolt to the largest, from M2.5 up to M16 slip-critical splices. Small fasteners: M4 bolt and nut through thin sheets, M4 stainless into aluminium, M3 with a Heli-Coil in magnesium, four **electronics enclosure** joints (stainless M2.5 to M4 screws in 5083 / 6061 aluminium with Heli-Coils, including a −55 K cold soak and a spacer sleeve that brings l<sub>K</sub>/d above 3), and two **PCB mounts** (M3 to a brass standoff, M3 into an aluminium housing with +50 K). The PCB cases show why circuit boards need care: FR-4 is soft through its thickness, so the board dominates the joint stiffness, and embedding and creep take a large share of the small preload.
+31 application examples in a searchable gallery with pictures, grouped by topic, each with a note on what to look for. They run from M2.5 up to M16 slip-critical splices. Small fasteners: M4 bolt and nut through thin sheets, M4 stainless into aluminium, M3 with a Heli-Coil in magnesium, four **electronics enclosure** joints (stainless M2.5 to M4 screws in 5083 / 6061 aluminium with Heli-Coils, including a −55 K cold soak and a spacer sleeve that brings l<sub>K</sub>/d above 3), and two **PCB mounts** (M3 to a brass standoff, M3 into an aluminium housing with +50 K). The PCB cases show why circuit boards need care: FR-4 is soft through its thickness, so the board dominates the joint stiffness, and embedding and creep take a large share of the small preload.
 
 ## Libraries
 
@@ -84,7 +86,8 @@ The tests check the stress areas against ISO 898-1, the permissible preload agai
 |---|---|
 | `js/data.js` | Threads, head / nut / washer / hole dimensions, property classes, materials, friction, tightening factors, embedding |
 | `js/calc.js` | VDI 2230 calculation (R0 to R13) and thread stripping |
-| `js/drawing.js` | SVG cross-section, joint diagram, thread profile, friction chart, torque split |
+| `js/guide.js` | Plain-language check explanations and the example gallery texts |
+| `js/drawing.js` | SVG cross-section, joint diagram, load explorer, example pictures, thread profile, friction chart, torque split |
 | `js/presets.js` | Default design and application examples |
 | `js/app.js` | User interface and calculation steps |
 | `css/style.css` | Styles (shared design system of the ehcrea engineering tools) |
