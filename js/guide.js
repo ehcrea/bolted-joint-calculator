@@ -59,5 +59,5 @@
     'pry-angle': 'The thin leg levers on its edge and adds load to the bolt. Try a thicker leg.',
     'pry-tstub': 'The same hanger checked to EN 1993-1-8 and AISC, with the failure mode that governs.',
   };
-  root.BJ_GUIDE = { checkInfo, GROUPS, LOOK };
+  root.BJ_GUIDE = { CHECKS, checkInfo, GROUPS, LOOK };
 })(window);

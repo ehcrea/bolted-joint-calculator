@@ -614,6 +614,21 @@ ok(C.boltClass('8.8', 20).Rp === 660 && C.boltClass('8.8', 16).Rp === 640, '8.8 
   }
 }
 
+// ---- the numbers and steps quoted in Help (Your first joint, Which value should I enter?) ----
+{
+  const run = o => C.calculate(stateFrom(o)), kN = x => (x / 1000).toFixed(1);
+  const failing = r => [...new Set(r.checks.filter(c => c.status === 'error').map(c => c.id))].join();
+  const start = run({}), html = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
+  ok(kN(start.MA) === '65.1' && start.status === 'ok' && start.FAmax === 8000, 'Help: starting joint');
+  ok(failing(run({ FAmax: 12 })) === 'R2,R12', 'Help: 12 kN fails on minimum preload and slipping');
+  const wrench = run({ FAmax: 12, method: 'tw-test' }), m12 = run({ FAmax: 12, thread: 'M12' });
+  ok(wrench.status === 'ok' && kN(wrench.MA) === '65.1', 'Help: tested friction fixes it at the same torque');
+  ok(m12.status === 'ok' && kN(m12.MA) === '112.5', 'Help: M12 fixes it');
+  ok(kN(start.FMmin) === '25.6' && kN(run({ method: 'impact' }).FMmin) === '14.5' && failing(run({ method: 'impact' })) !== '', 'Help: tightening method numbers');
+  for (const x of ['65.1 N·m', '112.5 N·m', '25.6 kN', '14.5 kN']) ok(html.includes(x), 'Help quotes ' + x);
+  for (const m of html.matchAll(/href="#(help-[a-z]+)"/g)) ok(html.includes('id="' + m[1] + '"'), 'Help link target ' + m[1]);
+}
+
 // ---- every example computes, has no NaN and is not failing ----
 for (const p of P.PRESETS) {
   const r = C.calculate(stateFrom(p.s));

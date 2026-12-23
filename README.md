@@ -86,7 +86,7 @@ The tests check the stress areas against ISO 898-1, the permissible preload agai
 |---|---|
 | `js/data.js` | Threads, head / nut / washer / hole dimensions, property classes, materials, friction, tightening factors, embedding |
 | `js/calc.js` | VDI 2230 calculation (R0 to R13) and thread stripping |
-| `js/guide.js` | Plain-language check explanations and the example gallery texts |
+| `js/guide.js` | Plain-language check explanations (design checks table and Help) and the example gallery texts |
 | `js/drawing.js` | SVG cross-section, joint diagram, load explorer, example pictures, thread profile, friction chart, torque split |
 | `js/presets.js` | Default design and application examples |
 | `js/app.js` | User interface and calculation steps |

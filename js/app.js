@@ -145,8 +145,63 @@
     $('#help-open').addEventListener('click', renderPcbHelp);
     const dlg = (btn, id) => $(btn).addEventListener('click', e => { e.preventDefault(); $(id).showModal(); });
     dlg('#about-open', '#about'); dlg('#about-link', '#about'); dlg('#help-open', '#help'); dlg('#examples-open', '#examples');
-    $$('.help-nav a').forEach(l => l.addEventListener('click', e => { e.preventDefault(); $(l.getAttribute('href')).scrollIntoView({ block: 'start' }); }));
+    $$('#help a[href^="#help-"]').forEach(l => l.addEventListener('click', e => {
+      e.preventDefault();
+      const target = $(l.getAttribute('href'));
+      if (target.tagName === 'DETAILS') target.open = true;
+      target.scrollIntoView({ block: 'start' });
+    }));
+    renderFixTable();
+    setupTips();
     renderLibs();
+  }
+
+  // Help: "what helps" for each check, from the same texts as the design checks table
+  function renderFixTable() {
+    $('#help-fix-table').innerHTML = '<thead><tr><th>Failing check</th><th>What helps</th></tr></thead><tbody>' +
+      Object.values(G.CHECKS).map(c => `<tr><th scope="row">${c[0][0].toUpperCase() + c[0].slice(1)}</th><td>${c[2]}</td></tr>`).join('') + '</tbody>';
+  }
+
+  // ---------------- input hints (ⓘ): hover, tap or keyboard focus ----------------
+  function setupTips() {
+    const pop = document.createElement('div');
+    pop.id = 'tip-pop'; pop.className = 'tip-pop'; pop.setAttribute('role', 'tooltip'); pop.hidden = true;
+    document.body.appendChild(pop);
+    // the title attribute only works with a mouse: move its text to data-tip
+    const prepare = t => {
+      if (!t.title) return;
+      t.dataset.tip = t.title; t.removeAttribute('title');
+      t.setAttribute('role', 'button'); t.setAttribute('aria-label', 'Explain this input');
+    };
+    $$('.tip').forEach(prepare);
+    let cur = null, pinned = false;
+    const hide = () => { if (cur) cur.removeAttribute('aria-describedby'); cur = null; pinned = false; pop.hidden = true; };
+    const show = (t, pin) => {
+      prepare(t);
+      if (cur && cur !== t) cur.removeAttribute('aria-describedby');
+      cur = t; pinned = pin;
+      pop.textContent = t.dataset.tip; pop.hidden = false;
+      t.setAttribute('aria-describedby', 'tip-pop');
+      const r = t.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, vw = document.documentElement.clientWidth;
+      pop.style.left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+      pop.style.top = (r.bottom + 8 + h > innerHeight && r.top - 8 - h > 0 ? r.top - 8 - h : r.bottom + 8) + 'px';
+    };
+    const tipOf = e => e.target.closest && e.target.closest('.tip');
+    document.addEventListener('pointerover', e => { const t = tipOf(e); if (t && e.pointerType === 'mouse' && !pinned) show(t, false); });
+    document.addEventListener('pointerout', e => { if (tipOf(e) && e.pointerType === 'mouse' && !pinned) hide(); });
+    document.addEventListener('focusin', e => { const t = tipOf(e); if (t) { if (t !== cur) show(t, false); } else if (cur) hide(); });
+    document.addEventListener('click', e => {
+      const t = tipOf(e);
+      if (!t) { if (cur && !pop.contains(e.target)) hide(); return; }
+      e.preventDefault(); // the hint sits inside a label: do not focus the field or toggle the checkbox
+      if (pinned && t === cur) hide(); else show(t, true);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && cur) hide();
+      else if ((e.key === 'Enter' || e.key === ' ') && tipOf(e)) { e.preventDefault(); if (pinned) hide(); else show(tipOf(e), true); }
+    });
+    addEventListener('scroll', () => { if (cur) hide(); }, { passive: true, capture: true });
+    addEventListener('resize', hide);
   }
 
   // ---------------- examples ----------------

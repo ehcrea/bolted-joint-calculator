@@ -22,7 +22,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=40">
+  <link rel="stylesheet" href="css/style.css?v=41">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -497,16 +497,82 @@
   <dialog class="about help" id="help" aria-labelledby="help-title">
     <form method="dialog"><button class="btn btn-icon about-close" title="Close" aria-label="Close">✕</button></form>
     <h2 id="help-title">How to use the Bolted Joint Calculator</h2>
-    <p>New here? Pick a joint from <b>Examples</b> in the toolbar, then change one value at a time and watch the results. The <b>Try it</b> sliders show what the bolt feels when the joint is pulled.</p>
-    <nav class="help-nav" aria-label="Help topics"><a href="#help-steps">Five steps</a><a href="#help-terms">Key terms</a><a href="#help-galling">Galling</a><a href="#help-pattern">Bolt patterns</a><a href="#help-pry">Prying</a><a href="#help-ecc">Eccentric clamping and loading</a><a href="#help-nasa">Aerospace check (NASA-STD-5020)</a><a href="#help-lock">Locking elements</a><a href="#help-pcb">Mounting circuit boards (PCBs)</a></nav>
-    <h3 id="help-steps">Five steps</h3>
+    <p>Enter one bolted joint in sections 1 to 5, then read the tightening torque and the checks. The results are next to the inputs, or below them on a phone, and update as you type.</p>
+    <nav class="help-nav-wrap" aria-label="Help topics">
+      <p class="help-nav-label">Using the calculator</p>
+      <div class="help-nav"><a href="#help-start">Your first joint</a><a href="#help-steps">What to enter</a><a href="#help-values">Which value?</a><a href="#help-read">Reading the results</a><a href="#help-fix">My joint fails</a><a href="#help-save">Save and share</a><a href="#help-terms">Key terms</a></div>
+      <p class="help-nav-label">Special topics</p>
+      <div class="help-nav"><a href="#help-pattern">Bolt patterns</a><a href="#help-pry">Prying</a><a href="#help-ecc">Off-centre bolts and loads</a><a href="#help-nasa">NASA-STD-5020</a><a href="#help-lock">Locking elements</a><a href="#help-galling">Galling</a><a href="#help-pcb">Circuit boards</a></div>
+    </nav>
+
+    <h3 id="help-start">Your first joint</h3>
+    <p>Two 12 mm steel plates, held by an M10 10.9 bolt and nut. The load pulls with 8 kN and pushes sideways with 1.5 kN.</p>
     <ol>
-      <li><b>Joint type</b>: a through bolt with a nut, a bolt in a tapped hole, a bolt in a Heli-Coil (wire thread insert) or in a solid threaded insert.</li>
-      <li><b>Bolt</b>: thread size, property class, head type, plain shank and washers.</li>
-      <li><b>Clamped parts</b>: the stack of parts between head and nut (or tapped part), with material and thickness; the hole and the width of material around the bolt; for tapped joints the material and the thread engagement length.</li>
-      <li><b>Friction &amp; tightening</b>: the surface and lubrication sets the friction range; the tightening method sets the preload scatter α<sub>A</sub>. Tighten to 90 % of the yield point (VDI default) or enter a torque.</li>
-      <li><b>Loads</b> per bolt: axial (static or cyclic), transverse, extra clamp load, temperature change.</li>
+      <li><b>Load it</b> with the button below. It replaces your current inputs, so use <b>Copy link</b> first if you want to keep them.</li>
+      <li><b>Read the answer</b> at the top of the results: tighten to 65.1 N·m, and all checks pass.</li>
+      <li><b>Break it.</b> In section 5, change the axial load F<sub>A,max</sub> from 8 to 12 kN. The summary now says the joint does not hold, because of the minimum preload and slipping. The bolt itself is still strong enough: there is just too little clamping force left.</li>
+      <li><b>Find out why.</b> Select <i>minimum preload</i> in the summary. It opens that check, with an explanation and what helps.</li>
+      <li><b>Fix it</b> in one of two ways: in section 4, choose <i>Torque wrench, friction tested on the part</i> (same torque, less scatter), or in section 2, choose an M12 bolt (112.5 N·m, much more reserve). Both make all checks pass.</li>
     </ol>
+    <p class="help-actions"><button type="button" class="btn" data-load-preset="flange">Load the starting joint</button></p>
+
+    <h3 id="help-steps">What to enter</h3>
+    <ol>
+      <li><b>Joint type</b>: a bolt with a nut, or a screw into a tapped hole, a Heli-Coil (wire thread insert) or a solid threaded insert.</li>
+      <li><b>Bolt</b>: thread, property class (the number on the head, such as 8.8), head, washers and any locking element.</li>
+      <li><b>Clamped parts</b>: everything between the head and the nut or threaded part, in order from the head, with material and thickness.</li>
+      <li><b>Friction and tightening</b>: how the thread is lubricated and which tool tightens it. These two decide how much the preload varies.</li>
+      <li><b>Loads per bolt</b>: what pulls and pushes on <i>one</i> bolt in use.</li>
+      <li><b>Bolt pattern</b> (optional): if you know the load on the whole flange, enter it here and the tool finds the most loaded bolt.</li>
+      <li><b>Aerospace check</b> (optional): margins of safety to NASA-STD-5020.</li>
+    </ol>
+    <p>Hover over, tap or tab to the <b>ⓘ</b> next to an input for a short explanation.</p>
+    <figure><svg class="sk" viewBox="0 0 440 210" role="img" aria-label="Axial load pulls along the bolt; transverse load is carried by friction at one or two contact faces"><rect x="50" y="70" width="120" height="26" class="part"/><rect x="50" y="96" width="120" height="26" class="part2"/><path d="M50 96L170 96" class="slip"/><rect x="102" y="70" width="16" height="52" class="bolt"/><rect x="94" y="56" width="32" height="14" class="bolt"/><rect x="94" y="122" width="32" height="14" class="bolt"/><path d="M110.0 56.0L110.0 24.4" class="f"/><path d="M110.0 18.0L113.4 26.0L106.6 26.0z" class="fh"/><path d="M110.0 136.0L110.0 167.6" class="f"/><path d="M110.0 174.0L106.6 166.0L113.4 166.0z" class="fh"/><text x="120" y="30" text-anchor="start" class="ft">F<tspan dy="3" font-size="9">A</tspan><tspan dy="-3">&#8203;</tspan></text><text x="120" y="170" text-anchor="start" class="ft">F<tspan dy="3" font-size="9">A</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M170.0 83.0L199.6 83.0" class="f"/><path d="M206.0 83.0L198.0 86.4L198.0 79.6z" class="fh"/><text x="188" y="73" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M50.0 109.0L20.4 109.0" class="f"/><path d="M14.0 109.0L22.0 105.6L22.0 112.4z" class="fh"/><text x="32" y="130" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan></text><rect x="270" y="58" width="120" height="20" class="part"/><rect x="270" y="78" width="120" height="32" class="part2"/><rect x="270" y="110" width="120" height="20" class="part"/><path d="M270 78L390 78" class="slip"/><path d="M270 110L390 110" class="slip"/><rect x="322" y="58" width="16" height="72" class="bolt"/><rect x="314" y="44" width="32" height="14" class="bolt"/><rect x="314" y="130" width="32" height="14" class="bolt"/><path d="M390.0 94.0L421.6 94.0" class="f"/><path d="M428.0 94.0L420.0 97.4L420.0 90.6z" class="fh"/><text x="410" y="84" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M270.0 68.0L240.4 68.0" class="f"/><path d="M234.0 68.0L242.0 64.6L242.0 71.4z" class="fh"/><text x="252" y="58" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan>/2</text><path d="M270.0 120.0L240.4 120.0" class="f"/><path d="M234.0 120.0L242.0 116.6L242.0 123.4z" class="fh"/><text x="252" y="142" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan>/2</text><text x="110" y="200" text-anchor="middle">2 parts: q<tspan dy="3" font-size="9">F</tspan><tspan dy="-3">&#8203;</tspan> = 1</text><text x="330" y="200" text-anchor="middle">3 parts: q<tspan dy="3" font-size="9">F</tspan><tspan dy="-3">&#8203;</tspan> = 2</text></svg><figcaption>F<sub>A</sub> pulls the joint apart along the bolt. F<sub>Q</sub> pushes the parts sideways and is carried by friction at the green contact faces: count those for q<sub>F</sub>.</figcaption></figure>
+
+    <h3 id="help-values">Which value should I enter?</h3>
+    <table class="guide"><thead><tr><th>Input</th><th>How to choose</th></tr></thead><tbody>
+      <tr><th scope="row">Axial load F<sub>A,max</sub></th><td>The highest real pull on one bolt, including shocks. Do not add a hidden safety factor: the checks show the margin. If the load is off-centre or bends the flange, do not just divide by the number of bolts; use section 6.</td></tr>
+      <tr><th scope="row">Lowest axial load F<sub>A,min</sub></th><td>Steady load: the same value as F<sub>A,max</sub>. Load that comes and goes: 0. The difference between the two causes fatigue.</td></tr>
+      <tr><th scope="row">Surface &amp; lubrication</th><td>What is really on the thread. Black bolts as delivered: lightly oiled. Bright zinc: electro-zinc plated, dry. Stainless and titanium: use anti-seize paste. If you are not sure, compare two options: the torque can change a lot.</td></tr>
+      <tr><th scope="row">Tightening method</th><td>The tool that will really be used. For the starting joint above, a torque wrench gives at least 25.6 kN of preload. An impact wrench or tightening by feel gives only 14.5 kN, and the joint fails.</td></tr>
+      <tr><th scope="row">Utilisation ν</th><td>0.9 is the VDI 2230 default. Go lower for soft threads or bolts you want to reuse often. If a drawing gives the torque, choose <i>Given torque</i> instead.</td></tr>
+      <tr><th scope="row">Interface friction μ<sub>T</sub></th><td>Only matters with a sideways load. Dry clean steel 0.15, oiled steel 0.10, steel on aluminium 0.12, anodised aluminium 0.10, grit-blasted steel 0.35. Take the low end if oil can get in.</td></tr>
+      <tr><th scope="row">Friction interfaces q<sub>F</sub></th><td>1 for two parts that try to slide on each other. 2 if a middle part is pulled out from between two others (see the sketch above).</td></tr>
+      <tr><th scope="row">Slip safety S<sub>G</sub></th><td>1.2 for a steady sideways load, 1.8 if it changes direction.</td></tr>
+      <tr><th scope="row">Load introduction n</th><td>0.5 if you do not know. To be careful, also try 1 (more load in the bolt, worst for fatigue) and 0.3 (less clamping left).</td></tr>
+      <tr><th scope="row">Outer Ø D<sub>A</sub></th><td>0 if there is plenty of material around the bolt. Otherwise the narrowest width: the flange width, or the distance to the next bolt.</td></tr>
+      <tr><th scope="row">Engagement length</th><td>For a first try: 1·d in steel, 1.25·d in cast iron, 2·d in aluminium. Then look at the thread stripping check.</td></tr>
+      <tr><th scope="row">Surface roughness</th><td>Rz 10–40 µm for normal turned and milled faces.</td></tr>
+      <tr><th scope="row">Extra clamp load F<sub>K,min</sub></th><td>0, unless a gasket needs squeezing or a contact must stay closed. Then: the total force needed, divided by the number of bolts.</td></tr>
+      <tr><th scope="row">Temperature change ΔT</th><td>Working temperature minus the temperature during assembly. Check the hottest and the coldest case, one after the other.</td></tr>
+    </tbody></table>
+    <figure><svg class="sk" viewBox="0 0 440 192" role="img" aria-label="Three joints with the load entering under the head, in the middle of the parts and near the joint face"><rect x="33" y="56" width="84" height="28" class="part"/><rect x="33" y="84" width="84" height="28" class="part2"/><rect x="67" y="56" width="16" height="56" class="bolt"/><rect x="59" y="42" width="32" height="14" class="bolt"/><rect x="59" y="112" width="32" height="14" class="bolt"/><path d="M33 58L25 58" class="f"/><path d="M33 110L25 110" class="f"/><path d="M25.0 58.0L25.0 30.4" class="f"/><path d="M25.0 24.0L28.4 32.0L21.6 32.0z" class="fh"/><path d="M25.0 110.0L25.0 137.6" class="f"/><path d="M25.0 144.0L21.6 136.0L28.4 136.0z" class="fh"/><path d="M117 58L125 58" class="f"/><path d="M117 110L125 110" class="f"/><path d="M125.0 58.0L125.0 30.4" class="f"/><path d="M125.0 24.0L128.4 32.0L121.6 32.0z" class="fh"/><path d="M125.0 110.0L125.0 137.6" class="f"/><path d="M125.0 144.0L121.6 136.0L128.4 136.0z" class="fh"/><text x="75" y="166" text-anchor="middle">n = 1</text><text x="75" y="182" text-anchor="middle">stiff bolt load</text><rect x="178" y="56" width="84" height="28" class="part"/><rect x="178" y="84" width="84" height="28" class="part2"/><rect x="212" y="56" width="16" height="56" class="bolt"/><rect x="204" y="42" width="32" height="14" class="bolt"/><rect x="204" y="112" width="32" height="14" class="bolt"/><path d="M178 70L170 70" class="f"/><path d="M178 98L170 98" class="f"/><path d="M170.0 70.0L170.0 30.4" class="f"/><path d="M170.0 24.0L173.4 32.0L166.6 32.0z" class="fh"/><path d="M170.0 98.0L170.0 137.6" class="f"/><path d="M170.0 144.0L166.6 136.0L173.4 136.0z" class="fh"/><path d="M262 70L270 70" class="f"/><path d="M262 98L270 98" class="f"/><path d="M270.0 70.0L270.0 30.4" class="f"/><path d="M270.0 24.0L273.4 32.0L266.6 32.0z" class="fh"/><path d="M270.0 98.0L270.0 137.6" class="f"/><path d="M270.0 144.0L266.6 136.0L273.4 136.0z" class="fh"/><text x="220" y="166" text-anchor="middle">n = 0.5</text><text x="220" y="182" text-anchor="middle">typical</text><rect x="323" y="56" width="84" height="28" class="part"/><rect x="323" y="84" width="84" height="28" class="part2"/><rect x="357" y="56" width="16" height="56" class="bolt"/><rect x="349" y="42" width="32" height="14" class="bolt"/><rect x="349" y="112" width="32" height="14" class="bolt"/><path d="M323 78L315 78" class="f"/><path d="M323 90L315 90" class="f"/><path d="M315.0 78.0L315.0 30.4" class="f"/><path d="M315.0 24.0L318.4 32.0L311.6 32.0z" class="fh"/><path d="M315.0 90.0L315.0 137.6" class="f"/><path d="M315.0 144.0L311.6 136.0L318.4 136.0z" class="fh"/><path d="M407 78L415 78" class="f"/><path d="M407 90L415 90" class="f"/><path d="M415.0 78.0L415.0 30.4" class="f"/><path d="M415.0 24.0L418.4 32.0L411.6 32.0z" class="fh"/><path d="M415.0 90.0L415.0 137.6" class="f"/><path d="M415.0 144.0L411.6 136.0L418.4 136.0z" class="fh"/><text x="365" y="166" text-anchor="middle">n = 0.2</text><text x="365" y="182" text-anchor="middle">load near the joint</text></svg><figcaption>The red arrows show where the pull enters the parts. The closer to the head and nut, the larger n and the more of the load the bolt feels.</figcaption></figure>
+
+    <h3 id="help-read">Reading the results</h3>
+    <ol>
+      <li><b>Tighten to</b>: the torque to set on the wrench. The status next to it is <b>OK</b>, <b>Check</b> (passes narrowly or has a warning) or <b>Problem</b> (something fails).</li>
+      <li><b>The summary line</b> names what fails, or the check closest to its limit. Select a name to jump to that check.</li>
+      <li><b>Messages</b> below it point out things the checks do not cover, such as a very short clamp length or galling.</li>
+      <li><b>Joint diagram</b>: the bolt stretches (blue) while the parts are squeezed (green). The green number is the clamping left under load. If it reaches zero, the joint opens.</li>
+      <li><b>Try it</b>: pull on the joint with a slider and see how little of the load the bolt feels, until the joint opens.</li>
+      <li><b>Design checks</b>: the bar shows how much of each limit is used. 100 % is the limit. Select a check to see what it means and how to improve it.</li>
+      <li><b>Calculation steps</b>: every formula with your numbers, so you can check the result by hand.</li>
+    </ol>
+    <p>The tightening stress check shows 90 % on purpose: that is the target you chose, not a sign of trouble.</p>
+
+    <h3 id="help-fix">My joint fails, what now?</h3>
+    <p>Start with <b>minimum preload</b>. Most failing joints have too little clamping force, and raising it often clears slipping and opening as well. Change one thing at a time and watch the summary line.</p>
+    <table class="guide" id="help-fix-table"></table>
+    <p>If nothing calculates, look for an empty or zero input: thread size, part thickness and friction must all have a value.</p>
+
+    <h3 id="help-save">Save, share and print</h3>
+    <ul>
+      <li><b>Your last joint is kept</b> in this browser, on this device. It is not sent anywhere.</li>
+      <li><b>Copy link</b> puts all inputs into a web address. Save it to come back to a joint, or send it to a colleague. Anyone with the link can see the inputs.</li>
+      <li><b>Print</b> prints the results with all calculation steps. Choose <i>Save as PDF</i> in the print window for a report.</li>
+      <li><b>Install app</b> opens the calculator in its own window. It also works without internet. If you do not see the button, the About page explains how to install it.</li>
+    </ul>
+
     <h3 id="help-terms">Key terms</h3>
     <dl>
       <dt>Preload F<sub>M</sub></dt><dd>Tension in the bolt after tightening. It scatters between F<sub>M,min</sub> and F<sub>M,max</sub> = α<sub>A</sub>·F<sub>M,min</sub> because of friction and the tightening tool.</dd>
@@ -518,16 +584,19 @@
       <dt>Thread stripping</dt><dd>The thread flanks shear off. Good design makes the bolt break first: a longer engagement or an insert in soft materials.</dd>
     </dl>
     <p>The <b>Calculation steps</b> section shows every formula with your numbers so you can follow or check the result by hand.</p>
-    <h3 id="help-galling">Galling</h3>
-    <p>Stainless steel and titanium are protected by a thin oxide layer and harden quickly. Under thread pressure and sliding, the oxide is wiped off and the surfaces cold-weld: the torque jumps, the joint seizes before the preload is reached, and the bolt can twist off or the thread tear out. This is <b>galling</b> (thread seizure).</p>
-    <ul>
-      <li><b>Highest risk</b>: a stainless or titanium bolt in a mating thread of a like material (a stainless nut, a Heli-Coil, which is stainless wire, or a tapped hole in stainless or titanium), with dry threads. The tool warns for this pair, for a stainless or titanium bolt with dry threads in general, and when a friction option for steel bolts is chosen for a stainless or titanium bolt (those values are wrong for it too).</li>
-      <li><b>Notes only</b>: a wet thread-locker (it lubricates only partly) and custom friction values with a like-material pair. With an anti-seize paste (stainless or titanium option, or MoS<sub>2</sub>) there is no message.</li>
-      <li><b>Prevention</b>: anti-seize paste on the thread and under the head; coated or silver-plated bolts; materials of different hardness (e.g. a Nitronic 60 or coated steel nut, dry-film-coated Heli-Coils); coarse threads rather than fine; slow, steady tightening (no impact or fast power drivers, which heat the thread); clean threads; do not reuse galled parts.</li>
-    </ul>
-    <p class="about-meta">Galling is not a calculated limit: it depends on surface finish, speed, cleanliness and coating, so the tool gives warnings and notes rather than a pass/fail check. The dry titanium friction range is an estimate.</p>
 
-    <h3 id="help-pattern">Bolt patterns</h3>
+    <h3 id="help-topics">Special topics</h3>
+    <details class="help-topic" id="help-pattern"><summary>Bolt patterns<span>Several bolts share the load on a flange. Which one gets the most?</span></summary>
+    <p>Tick <b>Loads act on a bolt pattern</b> in section 6. The tool shares the load between the bolts and checks the most loaded one, so you do not enter F<sub>A</sub> and F<sub>Q</sub> in section 5.</p>
+    <ol>
+      <li><b>Choose the pattern</b>: a circle, a rectangular grid, or custom positions (one bolt per line as x, y in mm).</li>
+      <li><b>Enter the load on the whole flange</b>, with the signs of the sketch.</li>
+      <li><b>Choose the model.</b> <i>Centroid</i> is right for a preloaded joint that stays closed. <i>Heel at flange edge</i> is for a joint that has opened, or for ultimate loads.</li>
+      <li><b>Tick Flexible flange</b> if the flange is thin or the load acts close to a few bolts. Those bolts then take more than their share.</li>
+    </ol>
+    <figure><svg class="sk" viewBox="0 0 440 194" role="img" aria-label="Top view of a bolt pattern with the axes and the positive directions of the forces and moments"><rect x="140" y="40" width="160" height="140" class="part"/><circle cx="170" cy="68" r="9" class="bolt"/><circle cx="170" cy="152" r="9" class="bolt"/><circle cx="270" cy="68" r="9" class="bolt"/><circle cx="270" cy="152" r="9" class="bolt"/><path d="M220.0 110.0L220.0 18.8" class="ax"/><path d="M220.0 14.0L222.5 20.0L217.5 20.0z" class="axh"/><path d="M220.0 110.0L337.2 110.0" class="ax"/><path d="M342.0 110.0L336.0 112.5L336.0 107.5z" class="axh"/><text x="349" y="114" text-anchor="start">x, F<tspan dy="3" font-size="9">x</tspan><tspan dy="-3">&#8203;</tspan></text><text x="230" y="22" text-anchor="start">y, F<tspan dy="3" font-size="9">y</tspan><tspan dy="-3">&#8203;</tspan></text><circle cx="220" cy="110" r="6" class="f"/><circle cx="220" cy="110" r="2" class="fh"/><text x="214" y="132" text-anchor="end" class="ft">F<tspan dy="3" font-size="9">z</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M249.0 102.2A30 30 0 0 0 230.3 81.8" class="f"/><path d="M237.3 84.4L233.3 83.0" class="f"/><path d="M227.3 80.8L235.9 80.4L233.6 86.7z" class="fh"/><text x="251" y="88" text-anchor="start" class="ft">M<tspan dy="3" font-size="9">z</tspan><tspan dy="-3">&#8203;</tspan></text><text x="310" y="62" text-anchor="start">+M<tspan dy="3" font-size="9">x</tspan><tspan dy="-3">&#8203;</tspan> pulls on</text><text x="310" y="77" text-anchor="start">the upper bolts</text><text x="130" y="106" text-anchor="end">+M<tspan dy="3" font-size="9">y</tspan><tspan dy="-3">&#8203;</tspan> pulls on</text><text x="130" y="121" text-anchor="end">the left bolts</text></svg><figcaption>Top view, seen from the head side. F<sub>z</sub> points towards you and pulls the flange off. x<sub>F</sub> and y<sub>F</sub> say where it acts; use a minus sign for the opposite direction.</figcaption></figure>
+    <p>In the results, the red ring marks the most loaded bolt. With mixed bolts, the table checks every type.</p>
+    <details class="help-more"><summary>Formulas and details</summary>
     <p>Tick <b>Loads act on a bolt pattern</b> in section 6 and enter the forces and moments on the whole flange. The axial load F<sub>z</sub> can act off-centre at (x<sub>F</sub>, y<sub>F</sub>). The bolts form a circle, a rectangular grid, or <b>custom positions</b>: paste x, y in mm, one bolt per line, from any origin (a drawing datum, or two columns from a spreadsheet). For custom patterns the coordinates and x<sub>F</sub>, y<sub>F</sub> use your origin; the tool moves everything to the bolt-group centroid C, which is shown in the plan view. <i>Start from</i> copies the current circle or grid into the list so you can edit single bolts. By default the tool treats the flange as rigid (the classical bolt-group model):</p>
     <ul>
       <li><b>Shear</b> F<sub>x</sub>, F<sub>y</sub> is shared equally; torsion M<sub>z</sub> adds a shear M<sub>z</sub>·r<sub>i</sub>/Σr² at right angles to each bolt radius.</li>
@@ -561,8 +630,13 @@
       <li>The von Mises bending stress σ<sub>v</sub> = √(σ<sub>x</sub>² + σ<sub>y</sub>² − σ<sub>x</sub>σ<sub>y</sub> + 3τ²), σ = 6m/t², is read at the element centres, t/2 away from the hub or web and from the bolt heads, where a plate model with point supports is singular. It is checked against R<sub>p</sub> for the flange and for the base. It is a nominal stress: welds and fillets at the web toe need their own check.</li>
     </ul>
     <p class="about-meta">The flexible models assume a joint that stays closed at every bolt (the contact between flange and base outside the bolts is not modelled) and a plate that bends elastically. The mesh changes the bolt loads by about ±3 %. Opened joints, contact and membrane effects need FEA. Prying forces and the VDI 2230 eccentric case of a single bolt are separate options (sections 5 and 6).</p>
-
-    <h3 id="help-pry">Prying</h3>
+    </details>
+    </details>
+    <details class="help-topic" id="help-pry"><summary>Prying<span>A thin flange or angle bends and levers extra force onto the bolt.</span></summary>
+    <p>Use this for T-stubs, hangers and angle brackets, where the pull acts beside the bolt and the flange can bend. Tick <b>Flange prying</b> in section 5 and enter these distances, per bolt:</p>
+    <figure><svg class="sk" viewBox="0 0 440 194" role="img" aria-label="T-stub flange with the distances b from bolt to web and a from bolt to flange edge, and the prying force Q at the edges"><rect x="60" y="134" width="320" height="30" class="part2"/><rect x="208" y="34" width="24" height="76" class="part"/><rect x="100" y="110" width="240" height="24" class="part"/><rect x="142" y="96" width="16" height="68" class="bolt"/><rect x="134" y="96" width="32" height="14" class="bolt"/><rect x="282" y="96" width="16" height="68" class="bolt"/><rect x="274" y="96" width="32" height="14" class="bolt"/><path d="M220.0 34.0L220.0 10.4" class="f"/><path d="M220.0 4.0L223.4 12.0L216.6 12.0z" class="fh"/><text x="230" y="16" text-anchor="start" class="ft">2T</text><path d="M106.0 168.0L106.0 142.4" class="f"/><path d="M106.0 136.0L109.4 144.0L102.6 144.0z" class="fh"/><path d="M334.0 168.0L334.0 142.4" class="f"/><path d="M334.0 136.0L337.4 144.0L330.6 144.0z" class="fh"/><text x="106" y="184" text-anchor="middle" class="ft">Q</text><text x="334" y="184" text-anchor="middle" class="ft">Q</text><path d="M290 94L290 70" class="ax"/><path d="M340 108L340 70" class="ax"/><path d="M236.8 78.0L285.2 78.0" class="ax"/><path d="M290.0 78.0L284.0 80.5L284.0 75.5z" class="axh"/><path d="M232.0 78.0L238.0 75.5L238.0 80.5z" class="axh"/><path d="M294.8 78.0L335.2 78.0" class="ax"/><path d="M340.0 78.0L334.0 80.5L334.0 75.5z" class="axh"/><path d="M290.0 78.0L296.0 75.5L296.0 80.5z" class="axh"/><text x="261" y="71" text-anchor="middle">b</text><text x="315" y="71" text-anchor="middle">a</text><path d="M98 110L74 110" class="ax"/><path d="M98 134L74 134" class="ax"/><path d="M80.0 114.8L80.0 129.2" class="ax"/><path d="M80.0 134.0L77.5 128.0L82.5 128.0z" class="axh"/><path d="M80.0 110.0L82.5 116.0L77.5 116.0z" class="axh"/><text x="68" y="126" text-anchor="end">t</text></svg><figcaption>b runs from the bolt centre to the web face, a from the bolt centre to the flange edge. w is the length of flange along the web that one bolt carries (into the page). Q is the extra prying force.</figcaption></figure>
+    <p>The first clamped part is the flange. If the prying card shows a lot of extra bolt load, use a thicker flange or move the bolt closer to the web. For steel structures, also choose a <b>plastic T-stub check</b> to EN 1993-1-8 or the AISC Manual.</p>
+    <details class="help-more"><summary>Formulas and details</summary>
     <p>When a web or an angle leg pulls on a flange, the flange bends, its outer edge presses on the support, and it levers an extra force Q onto the bolt: the bolt carries B = T + Q. Tick <b>Flange prying</b> in section 5 and enter, per bolt, the distance to the web face b, the distance to the flange edge a, the flange width per bolt w and the flange thickness t.</p>
     <ul>
       <li><b>Prying ratio</b> (Douty &amp; McGuire elastic formula, in Kulak, Fisher &amp; Struik): Q/T = (½ − X/30) / ((a/b)·(a/3b + 1) + X/6) with X = w·t⁴/(a·b²·A<sub>b</sub>). A thick flange (X above 15) does not pry; a is limited to 1.25·b.</li>
@@ -576,8 +650,13 @@
       <li>The plastic checks do not change the service bolt load: VDI 2230 still uses T + Q from the elastic formula. They need a ductile flange with a yield strength (not cast iron).</li>
     </ul>
     <p class="about-meta">The formula is elastic and assumes a flange that does not yield. Use the plastic T-stub check for the ultimate limit state. Reduce prying with a thicker flange, bolts closer to the web, or stiffeners.</p>
-
-    <h3 id="help-ecc">Eccentric clamping and loading</h3>
+    </details>
+    </details>
+    <details class="help-topic" id="help-ecc"><summary>Off-centre bolts and loads<span>One edge of the joint opens first, and the bolt bends (eccentric clamping and loading).</span></summary>
+    <p>Use this when the bolt is not in the middle of the contact face, or the load acts beside the bolt, as on many brackets and covers. Tick <b>Eccentric clamping and loading</b> in section 5.</p>
+    <figure><svg class="sk" viewBox="0 0 440 216" role="img" aria-label="Section of a joint with the bolt and the load off-centre, measured from the centre line of the contact face"><rect x="100" y="84" width="220" height="34" class="part"/><rect x="100" y="118" width="220" height="34" class="part2"/><path d="M100 118L320 118" class="slip"/><rect x="232" y="84" width="16" height="68" class="bolt"/><rect x="224" y="70" width="32" height="14" class="bolt"/><rect x="224" y="152" width="32" height="14" class="bolt"/><path d="M210 30L210 206" class="cl"/><path d="M240 68L240 46" class="ax"/><path d="M290 84L290 30" class="ax"/><path d="M214.8 50.0L235.2 50.0" class="ax"/><path d="M240.0 50.0L234.0 52.5L234.0 47.5z" class="axh"/><path d="M210.0 50.0L216.0 47.5L216.0 52.5z" class="axh"/><text x="246" y="54" text-anchor="start">s<tspan dy="3" font-size="9">sym</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M214.8 34.0L285.2 34.0" class="ax"/><path d="M290.0 34.0L284.0 36.5L284.0 31.5z" class="axh"/><path d="M210.0 34.0L216.0 31.5L216.0 36.5z" class="axh"/><text x="250" y="28" text-anchor="middle">a</text><path d="M290.0 84.0L290.0 48.4" class="f"/><path d="M290.0 42.0L293.4 50.0L286.6 50.0z" class="fh"/><text x="298" y="66" text-anchor="start" class="ft">F<tspan dy="3" font-size="9">A</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M290.0 152.0L290.0 187.6" class="f"/><path d="M290.0 194.0L286.6 186.0L293.4 186.0z" class="fh"/><text x="298" y="184" text-anchor="start" class="ft">F<tspan dy="3" font-size="9">A</tspan><tspan dy="-3">&#8203;</tspan></text><text x="328" y="122" text-anchor="start">U: opens first</text><path d="M100 154L100 212" class="ax"/><path d="M320 154L320 212" class="ax"/><path d="M104.8 206.0L315.2 206.0" class="ax"/><path d="M320.0 206.0L314.0 208.5L314.0 203.5z" class="axh"/><path d="M100.0 206.0L106.0 203.5L106.0 208.5z" class="axh"/><text x="155" y="200" text-anchor="middle">c<tspan dy="3" font-size="9">T</tspan><tspan dy="-3">&#8203;</tspan></text></svg><figcaption>Measure s<sub>sym</sub> (bolt) and a (load) from the centre line of the contact face, positive towards the edge U that would open first. b<sub>T</sub> is the width of the contact face into the page.</figcaption></figure>
+    <p>Look at the <b>one-sided opening</b> check: it fails when edge U lifts. More preload, a wider contact face or a bolt closer to the load all help.</p>
+    <details class="help-more"><summary>Formulas and details</summary>
     <p>Many joints are not symmetric: the bolt sits off the centre of the contact face (eccentric clamping, offset s<sub>sym</sub>), or the load acts beside the bolt (eccentric loading, offset a), for example on a bracket or a cover flange. The parts then bend as well as compress. Tick <b>Eccentric clamping and loading</b> in section 5 and enter the size of the contact face c<sub>T</sub> × b<sub>T</sub> and the offsets, measured from the centre of the contact face, positive towards the edge U where it would open first.</p>
     <ul>
       <li><b>Load factor:</b> the bending resilience of the parts β<sub>P</sub> = l<sub>K</sub>/(E<sub>P</sub>·Ī<sub>Bers</sub>) gives δ<sub>P</sub>* = δ<sub>P</sub> + s<sub>sym</sub>²·β<sub>P</sub> and δ<sub>P</sub>** = δ<sub>P</sub> + s<sub>sym</sub>·a·β<sub>P</sub>, and Φ<sub>en</sub>* = n·δ<sub>P</sub>**/(δ<sub>S</sub> + δ<sub>P</sub>*). A load further out than the bolt (a &gt; s<sub>sym</sub>) raises the load factor, often several times.</li>
@@ -592,9 +671,10 @@
       <li>The opening check fails unless <b>Opening allowed</b> is ticked; then F<sub>KA</sub> leaves the required clamp load and the check is a warning. Allow it only for rare or static overloads: under alternating loads the amplitude grows quickly and the gap lets fretting and corrosion in.</li>
     </ul>
     <p class="about-meta">The opened-joint branch is the tool's own engineering model, not the method of VDI 2230 Part 1 Annex D; check critical joints against the guideline or with FEA. The formulas follow VDI 2230 Part 1 (2015) in simplified form and should be checked against the guideline for critical joints. Do not combine with prying: both describe the same bending flange.</p>
-
-    <h3 id="help-nasa">Aerospace check (NASA-STD-5020)</h3>
-    <p>Spaceflight hardware for NASA follows NASA-STD-5020 (threaded fastening systems); ESA uses ECSS-E-HB-32-23A. Tick <b>Also check to NASA-STD-5020</b> in section 6 to run it next to VDI 2230 on the same joint. The main differences:</p>
+    </details>
+    </details>
+    <details class="help-topic" id="help-nasa"><summary>Aerospace check (NASA-STD-5020)<span>Margins of safety for spaceflight hardware, next to VDI 2230.</span></summary>
+    <p>Spaceflight hardware for NASA follows NASA-STD-5020 (threaded fastening systems); ESA uses ECSS-E-HB-32-23A. Tick <b>Also check to NASA-STD-5020</b> in section 7 to run it next to VDI 2230 on the same joint. The main differences:</p>
     <ul>
       <li><b>Preload range from the torque range:</b> P<sub>pi</sub> = (1 ± Γ)·T / (K·d), with the nut factor K at the mean friction, the drawing torque tolerance, and the preload uncertainty Γ (by default ±25 % lubricated, ±35 % dry; smaller from torque–tension tests or measured preload). The running torque of a locking feature is subtracted unless the torque is specified above it.</li>
       <li><b>Service preload:</b> minus relaxation (the larger of a percentage and the VDI 2230 embedding) and temperature effects.</li>
@@ -602,8 +682,8 @@
       <li><b>Locking feature</b> required on safety-critical fasteners.</li>
     </ul>
     <p class="about-meta">This is a simplified implementation for design studies: the defaults are typical values, and your programme's revision of the standard, its factors of safety and its allowables (e.g. MMPDS) govern. The load factor nφ comes from the VDI 2230 stiffness model.</p>
-
-    <h3 id="help-lock">Locking elements</h3>
+    </details>
+    <details class="help-topic" id="help-lock"><summary>Locking elements<span>Which washers and adhesives keep a joint tight, and which do not.</span></summary>
     <p>A joint comes loose in two ways: it <b>loses preload</b> (settling, creep, temperature), or the screw <b>turns loose</b> under transverse vibration (Junker test, DIN 65151 / ISO 16130). Enough preload is the first defence against both. Locking elements help with only one of them:</p>
     <ul>
       <li><b>Split lock washer</b> (DIN 127, withdrawn in 2003): pressed flat far below the preload, then only adds contact faces that settle. VDI 2230 Part 1 calls it ineffective in preloaded joints. The calculator adds its layer and the extra embedding, and warns.</li>
@@ -612,8 +692,17 @@
       <li><b>Thread-locking adhesive</b> (anaerobic, ISO 10964; MIL-S-22473 / ASTM D5363 in defence): stops the screw turning loose and seals the thread. Applied wet, it changes the friction during tightening, so choose a thread-locker friction entry. It adds no preload and does not stop settling.</li>
     </ul>
     <p class="about-meta">Lock washer dimensions, flat loads and thread-locker friction are typical catalogue values (marked ~ or noted as estimates): check your supplier's data.</p>
-
-    <h3 id="help-pcb">Mounting circuit boards (PCBs)</h3>
+    </details>
+    <details class="help-topic" id="help-galling"><summary>Galling<span>Why stainless and titanium threads seize, and how to prevent it.</span></summary>
+    <p>Stainless steel and titanium are protected by a thin oxide layer and harden quickly. Under thread pressure and sliding, the oxide is wiped off and the surfaces cold-weld: the torque jumps, the joint seizes before the preload is reached, and the bolt can twist off or the thread tear out. This is <b>galling</b> (thread seizure).</p>
+    <ul>
+      <li><b>Highest risk</b>: a stainless or titanium bolt in a mating thread of a like material (a stainless nut, a Heli-Coil, which is stainless wire, or a tapped hole in stainless or titanium), with dry threads. The tool warns for this pair, for a stainless or titanium bolt with dry threads in general, and when a friction option for steel bolts is chosen for a stainless or titanium bolt (those values are wrong for it too).</li>
+      <li><b>Notes only</b>: a wet thread-locker (it lubricates only partly) and custom friction values with a like-material pair. With an anti-seize paste (stainless or titanium option, or MoS<sub>2</sub>) there is no message.</li>
+      <li><b>Prevention</b>: anti-seize paste on the thread and under the head; coated or silver-plated bolts; materials of different hardness (e.g. a Nitronic 60 or coated steel nut, dry-film-coated Heli-Coils); coarse threads rather than fine; slow, steady tightening (no impact or fast power drivers, which heat the thread); clean threads; do not reuse galled parts.</li>
+    </ul>
+    <p class="about-meta">Galling is not a calculated limit: it depends on surface finish, speed, cleanliness and coating, so the tool gives warnings and notes rather than a pass/fail check. The dry titanium friction range is an estimate.</p>
+    </details>
+    <details class="help-topic" id="help-pcb"><summary>Mounting circuit boards (PCBs)<span>Why the board limits the torque, not the screw.</span></summary>
     <p>Choose <b>PCB FR-4</b> as a clamped part. A board behaves differently from a metal plate:</p>
     <ul>
       <li><b>Soft through its thickness.</b> FR-4 has E<sub>z</sub> ≈ <span data-pcb="ez">10</span> GPa, about <span data-pcb="eratio">1/20</span> of steel. Under preload the board compresses <span data-pcb="dp">15</span> µm, <span data-pcb="cmp">more than the screw stretches (8 µm)</span>, so <span data-pcb="share">a large share</span> of any pull-off load (Φ<sub>K</sub> ≈ <span data-pcb="phi">0.6</span> for an M3 through 1.6 mm) reaches the screw.</li>
@@ -637,6 +726,7 @@
     </ul>
     <p class="help-actions"><button type="button" class="btn" data-load-preset="m3-pcb-standoff">Load: PCB on a standoff</button> <button type="button" class="btn" data-load-preset="m3-pcb-housing">Load: PCB in a housing</button></p>
     <p class="about-meta">The FR-4 values (E<sub>z</sub>, expansion and the 100 MPa pressure limit) are estimates: no standard gives a limiting pressure for circuit boards. Use your laminate supplier's data where it matters.</p>
+    </details>
   </dialog>
 
   <dialog class="about gallery" id="examples" aria-labelledby="examples-title">
@@ -650,11 +740,11 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="js/data.js?v=40"></script>
-  <script src="js/calc.js?v=40"></script>
-  <script src="js/presets.js?v=40"></script>
-  <script src="js/guide.js?v=40"></script>
-  <script src="js/drawing.js?v=40"></script>
-  <script src="js/app.js?v=40"></script>
+  <script src="js/data.js?v=41"></script>
+  <script src="js/calc.js?v=41"></script>
+  <script src="js/presets.js?v=41"></script>
+  <script src="js/guide.js?v=41"></script>
+  <script src="js/drawing.js?v=41"></script>
+  <script src="js/app.js?v=41"></script>
 </body>
 </html>

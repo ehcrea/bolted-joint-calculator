@@ -226,7 +226,7 @@ table.data td.strong { font-weight: 600; }
 }
 
 @media print {
-  .topbar .toolbar, .toast, .site-footer, .about, .lib-tools, #suggest, #apply-rec, .tip { display: none; }
+  .topbar .toolbar, .toast, .site-footer, .about, .lib-tools, #suggest, #apply-rec, .tip, .tip-pop { display: none; }
   .topbar { position: static; }
   body { background: #fff; }
   .layout { grid-template-columns: 300px 1fr; padding: 0; gap: 12px; }
@@ -311,7 +311,7 @@ table.data td.wrap { white-space: normal; text-align: left; min-width: 180px; co
 .lt { display: inline-flex; align-items: center; gap: 4px; }
 .tip { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font-size: 11px; line-height: 1; color: var(--accent); cursor: help; font-weight: 600; }
 .tip:hover, .tip:focus-visible { background: var(--accent-soft); outline: none; }
-.help { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; }
+.help { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; }
 .help h3 { font-size: 14px; margin: 16px 0 6px; }
 .help ol, .help ul { padding-left: 20px; margin: 0 0 10px; line-height: 1.55; }
 .help li { margin-bottom: 4px; }
@@ -648,3 +648,39 @@ svg .pat-val { paint-order: stroke; stroke: var(--surface); stroke-width: 3; str
 #ecc-view .dim-text, #pat-plate-view text { paint-order: stroke; stroke: var(--surface); stroke-width: 3; stroke-linejoin: round; }
 #ecc-curve svg, #pry-view svg { max-width: 720px; }
 svg .ann.halo.bolt { stroke: var(--surface); stroke-width: 4; }
+
+/* Input hints: one shared pop-up, opened by hover, tap or focus */
+.tip { cursor: pointer; }
+.tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tip-pop { position: fixed; z-index: 40; width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 13px; line-height: 1.5; box-shadow: 0 6px 24px rgba(0, 0, 0, .22); }
+.tip-pop[hidden] { display: none; }
+@media (pointer: coarse) { .tip { position: relative; width: 20px; height: 20px; font-size: 14px; } .tip::after { content: ""; position: absolute; inset: -8px; } }
+
+/* Help: guide, tables, sketches and folded topics */
+.about .help-nav-label { margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.help h3 { font-size: 16px; margin: 24px 0 8px; }
+.help h4 { font-size: 13px; margin: 14px 0 6px; }
+.help h3, .help-topic { scroll-margin-top: 12px; }
+.help table.guide { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 13px; line-height: 1.5; }
+.help table.guide th, .help table.guide td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); font-weight: 400; }
+.help table.guide thead th { color: var(--text-3); font-size: 12px; }
+.help table.guide tbody th { width: 30%; font-weight: 600; }
+.help-topic { border-top: 1px solid var(--border); }
+.help-topic > summary { padding: 12px 0; cursor: pointer; font-size: 14px; font-weight: 600; }
+.help-topic > summary span { display: block; margin-left: 16px; font-size: 13px; font-weight: 400; color: var(--text-2); }
+.help-topic[open] { padding-bottom: 14px; }
+.help-more { margin: 10px 0 0; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; }
+.help-more > summary { padding: 10px 0; cursor: pointer; font-weight: 600; color: var(--accent); }
+.help figure { margin: 12px 0; }
+.help figcaption { font-size: 12px; line-height: 1.5; color: var(--text-2); text-align: center; }
+.help svg.sk { max-width: 460px; }
+.sk .part { fill: var(--metal); stroke: var(--metal-edge); }
+.sk .part2 { fill: var(--surface-2); stroke: var(--metal-edge); }
+.sk .bolt { fill: var(--bolt); stroke: var(--bolt-edge); }
+.sk .slip { stroke: var(--s3); stroke-width: 3; }
+.sk .cl { stroke: var(--text-3); stroke-dasharray: 8 3 2 3; }
+.sk .ax { stroke: var(--text-3); stroke-width: 1.2; fill: none; }
+.sk .axh { fill: var(--text-3); }
+.sk .f { stroke: var(--err); stroke-width: 2; fill: none; }
+.sk .fh { fill: var(--err); }
+.help svg.sk text.ft { fill: var(--err); }
