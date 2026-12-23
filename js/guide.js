@@ -59,5 +59,13 @@
     'pry-angle': 'The thin leg levers on its edge and adds load to the bolt. Try a thicker leg.',
     'pry-tstub': 'The same hanger checked to EN 1993-1-8 and AISC, with the failure mode that governs.',
   };
-  root.BJ_GUIDE = { CHECKS, checkInfo, GROUPS, LOOK };
+  // the "Watch it" scene that shows the point of each example
+  const SCENE = {
+    flange: 'cycle', 'al-tapped': 'tighten', fatigue: 'cycle', slip: 'slide', 'al-helicoil': 'tighten', 'diecast-insert': 'open',
+    'm4-alu': 'tighten', 'm3-helicoil': 'cycle', 'maker-pom': 'tighten', 'm4-sheet': 'tighten', stainless: 'slide', thermal: 'heat',
+    'm3-pcb-standoff': 'tighten', 'm3-pcb-housing': 'heat', 'def-m25-cover': 'tighten', 'def-m3-bracket': 'tighten', 'def-m4-lru': 'heat', 'def-m4-sleeve': 'heat',
+    'pat-flange': 'pattern', 'pat-bracket': 'pattern', 'pat-custom': 'pattern', 'pat-mixed': 'pattern', 'pat-classes': 'pattern', 'pat-joints': 'pattern', 'pat-stacks': 'pattern', 'pat-strip': 'pattern', 'pat-plate-base': 'pattern',
+    'ecc-bracket': 'ecc', 'ecc-open': 'ecc', 'pry-angle': 'pry', 'pry-tstub': 'pry',
+  };
+  root.BJ_GUIDE = { CHECKS, checkInfo, GROUPS, LOOK, SCENE };
 })(window);

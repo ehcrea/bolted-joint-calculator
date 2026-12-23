@@ -629,6 +629,34 @@ ok(C.boltClass('8.8', 20).Rp === 660 && C.boltClass('8.8', 16).Rp === 640, '8.8 
   for (const m of html.matchAll(/href="#(help-[a-z]+)"/g)) ok(html.includes('id="' + m[1] + '"'), 'Help link target ' + m[1]);
 }
 
+// ---- "Watch it" animations: every scene uses the calculated forces ----
+{
+  globalThis.BJ_CALC = C; globalThis.BJ_DATA = D;
+  require('../js/anim.js');
+  const A = globalThis.BJ_ANIM, G = globalThis.BJ_GUIDE;
+  for (const p of P.PRESETS) {
+    const s = stateFrom(p.s), r = C.calculate(s), list = A.scenes(r, s), sc = id => list.find(x => x.id === id);
+    ok(!!sc(G.SCENE[p.id]), 'animation of example ' + p.id + ' is available: ' + G.SCENE[p.id]);
+    for (const x of list) {
+      for (const t of [0, 0.1, 0.33, 0.5, 0.71, 0.9, 1, x.poster]) {
+        const v = x.at(t);
+        ok(x.lines.every(l => Number.isFinite(v[l.key])) && !!v.cap, `animation values ${p.id}/${x.id} at ${t}`);
+        ok(!/NaN|undefined|Infinity/.test(x.draw(t) + A.graph(x, t) + v.cap + x.marks.map(k => k.text)), `animation drawing ${p.id}/${x.id} at ${t}`);
+      }
+      const jump = [...Array(400).keys()].every(i => x.lines.every(l => { const a = x.at(i / 400)[l.key], b = x.at((i + 1) / 400)[l.key], mx = Math.max(...[0, .25, .5, .75, 1].map(t => Math.abs(x.at(t)[l.key])), 1e-9); return Math.abs(b - a) < 0.08 * mx + 1e-6; }));
+      ok(jump, `animation runs without jumps: ${p.id}/${x.id}`);
+    }
+    near(sc('tighten').at(0.75).F, r.FMmin, 1e-9, 'animation: preload after tightening ' + p.id);
+    if (r.dT === 0 && r.FVmin > 0) near(sc('tighten').at(1).F, r.FVmin, 1e-9, 'animation: preload after settling ' + p.id);
+    if (sc('cycle')) { near(sc('cycle').at(1).P, r.FAmax, 1e-9, 'animation: cycle peak'); near(sc('cycle').at(1).K, r.FKRmin, 1e-6, 'animation: clamping left at the peak ' + p.id); }
+    if (sc('slide')) near(sc('slide').at(1).R / r.FQ, r.SG, 1e-6, 'animation: friction limit matches the slip check ' + p.id);
+    if (sc('ecc') && r.ecc.open.curve) { const x = sc('ecc'), t = 0.92 * r.FAmax / r.ecc.open.top; near(x.at(t).S, r.ecc.open.atMin.FS, 0.005, 'animation: opened bolt force ' + p.id); near(x.at(t).K, r.FKRmin, 0.02, 'animation: opened clamp force ' + p.id); }
+    if (sc('ecc') && !r.ecc.open.curve) near(sc('ecc').at(1).K, r.FKRmin, 1e-6, 'animation: off-centre clamp force ' + p.id);
+    if (sc('pry')) near(sc('pry').at(1).B, r.pry.T + r.pry.Q, 1e-6, 'animation: bolt load with prying ' + p.id);
+    if (sc('heat')) near(sc('heat').at(1).F - sc('heat').at(0).F, r.dFth, 1e-6, 'animation: thermal change ' + p.id);
+  }
+}
+
 // ---- every example computes, has no NaN and is not failing ----
 for (const p of P.PRESETS) {
   const r = C.calculate(stateFrom(p.s));

@@ -826,5 +826,5 @@
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 
-  root.BJ_DRAW = { loadState, loadSketch, loadGraph, thumb, jointSection, jointDiagram, threadDetail, frictionChart, torqueBar, patternView, pryView, eccView, eccCurve, flexView, plateView };
+  root.BJ_DRAW = { hatchDefs, niceStep, tickText, loadState, loadSketch, loadGraph, thumb, jointSection, jointDiagram, threadDetail, frictionChart, torqueBar, patternView, pryView, eccView, eccCurve, flexView, plateView };
 })(window);

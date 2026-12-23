@@ -22,7 +22,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=41">
+  <link rel="stylesheet" href="css/style.css?v=42">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -189,7 +189,7 @@
           <label data-show="no-pat"><span class="lt">Transverse load F<sub>Q</sub> <span class="tip" tabindex="0" title="Shear load across the joint per bolt, carried by friction between the clamped parts.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FQ"></label>
           <label><span class="lt">Interface friction μ<sub>T</sub> <span class="tip" tabindex="0" title="Static friction between the clamped parts (VDI 2230 table A6). Use the lower value of the range.">ⓘ</span></span><input type="number" step="0.01" min="0" data-key="muT" list="muT-list"></label>
           <label><span class="lt">Friction interfaces q<sub>F</sub> <span class="tip" tabindex="0" title="Number of interfaces that transmit the transverse load (1 for two plates, 2 for a double-shear splice).">ⓘ</span></span><input type="number" step="1" min="1" data-key="qF"></label>
-          <label><span class="lt">Slip safety S<sub>G</sub> req. <span class="tip" tabindex="0" title="VDI 2230: 1.2 for static, 1.8 for alternating transverse loads.">ⓘ</span></span><input type="number" step="0.1" min="1" data-key="SGreq"></label>
+          <label><span class="lt">Slip safety S<sub>G</sub> req. <span class="tip" tabindex="0" title="VDI 2230: 1.2 for static, 1.8 for alternating transverse loads.">ⓘ</span></span><input type="number" step="0.05" min="1" data-key="SGreq"></label>
           <label><span class="lt">Extra clamp load F<sub>K,min</sub> <span class="tip" tabindex="0" title="Minimum clamp load needed for other reasons, e.g. to seal a gasket or to keep a contact closed.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FKmin"></label>
           <label><span class="lt">Temperature change ΔT <span class="tip" tabindex="0" title="Operating temperature minus assembly temperature. With different expansion coefficients of bolt and parts the preload changes.">ⓘ</span></span> <span class="u">(K)</span><input type="number" step="any" data-key="dT"></label>
           <label><span class="lt">Load introduction n <span class="tip" tabindex="0" title="Where the axial load enters the clamped parts: 1 = under the head and nut (stiff bolt load), 0.5 = middle of the parts (typical), smaller = near the interface. Reduces the share of the load the bolt sees.">ⓘ</span></span><input type="number" step="0.05" min="0" max="1" data-key="n"></label>
@@ -312,7 +312,7 @@
     <!-- ================= RESULTS ================= -->
     <section class="results" aria-live="polite">
       <div class="card lesson" id="lesson" hidden>
-        <div><b id="lesson-title"></b><p id="lesson-text"></p></div>
+        <div><b id="lesson-title"></b><p id="lesson-text"></p><button type="button" class="btn btn-small" id="lesson-watch">▶ Watch it</button></div>
         <button type="button" class="btn btn-icon" id="lesson-close" title="Close" aria-label="Close this note">✕</button>
       </div>
 
@@ -350,6 +350,24 @@
             </ul>
           </details>
         </div>
+      </div>
+
+      <div class="card" id="anim-card">
+        <div class="card-head"><h2>Watch it: what happens in your joint</h2></div>
+        <p class="card-note">Pick a situation. The movements are exaggerated, but the forces are calculated for your joint at its lowest preload.</p>
+        <div class="an-tabs" id="an-tabs" role="group" aria-label="Situation"></div>
+        <div class="explore">
+          <div class="ex-sketch" id="an-sketch"></div>
+          <div class="ex-main">
+            <div class="ex-graph" id="an-graph"></div>
+            <div class="ex-read" id="an-read"></div>
+          </div>
+          <div class="an-controls">
+            <button type="button" class="btn primary" id="an-play">▶ Play</button>
+            <input type="range" id="an-pos" min="0" max="1000" step="1" value="0" aria-label="Position in the animation">
+          </div>
+        </div>
+        <p class="takeaway" id="an-text" role="status"></p>
       </div>
 
       <div class="card" id="explore-card">
@@ -554,6 +572,7 @@
       <li><b>The summary line</b> names what fails, or the check closest to its limit. Select a name to jump to that check.</li>
       <li><b>Messages</b> below it point out things the checks do not cover, such as a very short clamp length or galling.</li>
       <li><b>Joint diagram</b>: the bolt stretches (blue) while the parts are squeezed (green). The green number is the clamping left under load. If it reaches zero, the joint opens.</li>
+      <li><b>Watch it</b>: short animations of your joint, such as tightening, a load that comes and goes, or slipping. Only the situations that apply to your inputs are offered. Press play, or drag the slider to go through it slowly.</li>
       <li><b>Try it</b>: pull on the joint with a slider and see how little of the load the bolt feels, until the joint opens.</li>
       <li><b>Design checks</b>: the bar shows how much of each limit is used. 100 % is the limit. Select a check to see what it means and how to improve it.</li>
       <li><b>Calculation steps</b>: every formula with your numbers, so you can check the result by hand.</li>
@@ -732,7 +751,7 @@
   <dialog class="about gallery" id="examples" aria-labelledby="examples-title">
     <form method="dialog"><button class="btn btn-icon about-close" title="Close" aria-label="Close">✕</button></form>
     <h2 id="examples-title">Examples</h2>
-    <p>Each one loads a complete joint and points out what to look for.</p>
+    <p>Each one loads a complete joint, points out what to look for and has an animation that shows it.</p>
     <input type="search" id="ex-search" placeholder="Search, for example M8, aluminium or fatigue" aria-label="Search examples">
     <div id="ex-list"></div>
   </dialog>
@@ -740,11 +759,12 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="js/data.js?v=41"></script>
-  <script src="js/calc.js?v=41"></script>
-  <script src="js/presets.js?v=41"></script>
-  <script src="js/guide.js?v=41"></script>
-  <script src="js/drawing.js?v=41"></script>
-  <script src="js/app.js?v=41"></script>
+  <script src="js/data.js?v=42"></script>
+  <script src="js/calc.js?v=42"></script>
+  <script src="js/presets.js?v=42"></script>
+  <script src="js/guide.js?v=42"></script>
+  <script src="js/drawing.js?v=42"></script>
+  <script src="js/anim.js?v=42"></script>
+  <script src="js/app.js?v=42"></script>
 </body>
 </html>

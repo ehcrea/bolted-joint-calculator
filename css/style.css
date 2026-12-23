@@ -531,7 +531,7 @@ svg path.guide { fill: none; }
 
 .lesson { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; background: var(--accent-soft); padding: 12px 16px; }
 .lesson p { margin: 2px 0 0; color: var(--text-2); }
-.lesson .btn { flex: none; border-color: transparent; background: transparent; }
+.lesson .btn-icon { flex: none; border-color: transparent; background: transparent; }
 
 .hero { align-items: flex-start; gap: 14px 32px; }
 .hero-main { flex: 1 1 260px; padding-right: 0; }
@@ -639,7 +639,7 @@ svg .dot-bolt { fill: var(--s1); stroke: var(--surface); stroke-width: 1.5; } sv
   .ck-info .ck-vals { display: block; }
 }
 .hero .status-chip { position: absolute; }
-@media print { #explore-card, .lesson, .quickbar { display: none; } .ck-info { display: none; } }
+@media print { #explore-card, #anim-card, .lesson, .quickbar { display: none; } .ck-info { display: none; } }
 .card { scroll-margin-top: 72px; }
 [data-show] > .hint, [data-show] > label.check { margin: 10px 0; }
 #pat-view svg { max-width: 680px; }
@@ -684,3 +684,24 @@ svg .ann.halo.bolt { stroke: var(--surface); stroke-width: 4; }
 .sk .f { stroke: var(--err); stroke-width: 2; fill: none; }
 .sk .fh { fill: var(--err); }
 .help svg.sk text.ft { fill: var(--err); }
+
+/* Watch it: animation player */
+.an-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.an-tabs [aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.an-controls { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.an-controls .btn { min-width: 92px; }
+.an-controls input { flex: 1; min-width: 0; height: 28px; accent-color: var(--accent); cursor: pointer; }
+#an-read { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+#an-read .a-load { border-color: var(--hot); } #an-read .a-clamp { border-color: var(--s3); } #an-read .a-nopre { border-left-style: dashed; border-color: var(--text-3); }
+#an-text { min-height: 4.6em; }
+svg .an-l { fill: none; stroke-width: 2.4; stroke-linejoin: round; } svg .an-l.load { stroke: var(--hot); } svg .an-l.bolt { stroke: var(--s1); } svg .an-l.clamp { stroke: var(--s3); } svg .an-l.nopre { stroke: var(--text-3); stroke-dasharray: 6 4; }
+svg .an-dot { stroke: var(--surface); stroke-width: 1.5; } svg .an-dot.load { fill: var(--hot); } svg .an-dot.bolt { fill: var(--s1); } svg .an-dot.clamp { fill: var(--s3); } svg .an-dot.nopre { fill: var(--text-3); }
+svg .an-l.wide { stroke-width: 6; } svg .an-dot.wide { r: 7px; }
+svg .an-event { stroke: var(--err); stroke-width: 1; stroke-dasharray: 3 3; }
+svg .an-turn { fill: none; stroke: var(--accent); stroke-width: 2.6; } svg .an-turn-head { fill: var(--accent); }
+svg .an-hot { fill: var(--hot); } svg .an-cold { fill: var(--cold); }
+svg .an-temp { font-size: 15px; font-weight: 700; } svg .an-temp.hot { fill: var(--hot); } svg .an-temp.cold { fill: var(--cold); }
+svg .an-ring { fill: none; stroke: var(--hot); stroke-width: 2.5; } svg .an-mark { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg .sketch-state.warn { fill: var(--warn); }
+#lesson-watch { margin-top: 8px; }
+@media (max-width: 640px) { .an-tabs .btn { min-height: 36px; } #an-text { min-height: 7.4em; } }

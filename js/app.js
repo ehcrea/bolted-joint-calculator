@@ -1,7 +1,7 @@
 /* Bolted Joint Calculator: user interface. */
 (function () {
   'use strict';
-  const D = window.BJ_DATA, C = window.BJ_CALC, DR = window.BJ_DRAW, PR = window.BJ_PRESETS, G = window.BJ_GUIDE;
+  const D = window.BJ_DATA, C = window.BJ_CALC, DR = window.BJ_DRAW, PR = window.BJ_PRESETS, G = window.BJ_GUIDE, AN = window.BJ_ANIM;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const f = (x, d) => C.fmtN(x, d);
@@ -126,6 +126,7 @@
       update();
     });
     setupExamples();
+    setupAnim();
     setupExplorer();
     setupChecks();
     setupQuickbar();
@@ -212,6 +213,7 @@
     const keepNasa = Object.fromEntries(Object.keys(PR.DEFAULT).filter(k => /^n[A-Z]|^nasa$/.test(k)).map(k => [k, state[k]]));
     state = Object.assign(clone(PR.DEFAULT), clone(p.s), keepNasa);
     if (dialog) dialog.close();
+    anim.want = G.SCENE[id] || anim.want;
     update();
     $('#lesson-title').textContent = p.label;
     $('#lesson-text').textContent = G.LOOK[p.id] || '';
@@ -242,6 +244,57 @@
 
   // ---------------- load explorer ----------------
   let exMax = 1;
+  // ---------------- "Watch it": animation player ----------------
+  const anim = { list: [], cur: null, want: 'cycle', t: 0, raf: 0, last: 0 };
+  function setupAnim() {
+    $('#an-tabs').addEventListener('click', e => { const b = e.target.closest('[data-scene]'); if (b) pickScene(b.dataset.scene, true); });
+    $('#an-play').addEventListener('click', () => { if (anim.raf) stopAnim(); else playAnim(); });
+    $('#an-pos').addEventListener('input', e => { stopAnim(); anim.t = +e.target.value / 1000; drawAnim(); });
+    $('#lesson-watch').addEventListener('click', () => { $('#anim-card').scrollIntoView({ block: 'start' }); pickScene(anim.want, true); });
+  }
+  function renderAnim(r) {
+    stopAnim();
+    anim.list = AN.scenes(r, state);
+    $('#anim-card').hidden = !anim.list.length;
+    if (!anim.list.length) return;
+    $('#an-tabs').innerHTML = anim.list.map(s => `<button type="button" class="btn btn-small" data-scene="${s.id}">${s.name}</button>`).join('');
+    pickScene(anim.want, false);
+  }
+  // a chosen scene plays at once, unless the visitor asked their system for less motion (Play still works)
+  function pickScene(id, play) {
+    stopAnim();
+    anim.cur = anim.list.find(s => s.id === id) || anim.list[0];
+    if (play) anim.want = anim.cur.id;
+    $$('#an-tabs [data-scene]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scene === anim.cur.id)));
+    anim.t = anim.cur.poster;
+    if (play && !matchMedia('(prefers-reduced-motion: reduce)').matches) { anim.t = 0; playAnim(); } else drawAnim();
+  }
+  function playAnim() {
+    if (!anim.cur) return;
+    // Play on the still picture or at the end starts from the beginning
+    if (anim.t >= 1 || anim.t === anim.cur.poster) anim.t = 0;
+    anim.last = 0;
+    const step = now => {
+      if (anim.last) anim.t = Math.min(1, anim.t + Math.min(now - anim.last, 60) / 1000 / anim.cur.dur);
+      anim.last = now;
+      if (anim.t >= 1) { stopAnim(); drawAnim(); return; }
+      anim.raf = requestAnimationFrame(step);
+      drawAnim();
+    };
+    anim.raf = requestAnimationFrame(step);
+    drawAnim();
+  }
+  function stopAnim() { cancelAnimationFrame(anim.raf); anim.raf = 0; $('#an-play').textContent = '▶ Play'; }
+  function drawAnim() {
+    const s = anim.cur, v = s.at(anim.t);
+    $('#an-sketch').innerHTML = s.draw(anim.t);
+    $('#an-graph').innerHTML = AN.graph(s, anim.t);
+    $('#an-read').innerHTML = s.lines.map(l => `<div class="a-${l.cls}"><span>${l.name}</span><b>${AN.reading(l, v)}</b></div>`).join('');
+    $('#an-pos').value = Math.round(anim.t * 1000);
+    $('#an-play').textContent = anim.raf ? '❚❚ Pause' : '▶ Play';
+    if ($('#an-text').textContent !== v.cap) $('#an-text').textContent = v.cap;
+  }
+
   function setupExplorer() {
     ['#ex-pull', '#ex-pre'].forEach(s => $(s).addEventListener('input', () => drawExplorer(lastResult)));
     $('#ex-reset').addEventListener('click', () => renderExplorer(lastResult));
@@ -438,6 +491,7 @@
       setChip('error');
       $('#verdict').innerHTML = '';
       $('#explore-card').hidden = true;
+      stopAnim(); $('#anim-card').hidden = true;
       $('#quickbar').innerHTML = '<span>Check the inputs</span><b>See why ↓</b>';
       renderIssues(r.issues);
       ['#section', '#diagram', '#thread-detail', '#friction-chart', '#torque-bar', '#steps', '#checks', '#strip', '#diag-metrics', '#thread-metrics'].forEach(s => { $(s).innerHTML = ''; });
@@ -463,6 +517,7 @@
     setChip(r.status);
     renderVerdict(r);
     renderIssues(r.issues);
+    renderAnim(r);
     renderExplorer(r);
 
     drawSection(r);
