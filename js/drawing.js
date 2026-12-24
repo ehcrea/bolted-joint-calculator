@@ -580,10 +580,19 @@
       out.push(`<text x="${r1(tx)}" y="${r1(ty + 4)}" text-anchor="${anchor}" class="pat-val${crit ? ' crit' : ''}">${f(b.FA / 1000, 2)}</text>`);
     });
     // point of action of an off-centre axial load
-    if (P.Fz && Math.hypot(P.xF, P.yF) > 1e-6) {
+    if (P.Fz0 && Math.hypot(P.xF, P.yF) > 1e-6) {
       const fx = X(P.xF), fy = Y(P.yF);
       out.push(`<circle cx="${r1(fx)}" cy="${r1(fy)}" r="6" class="force" style="fill:none"/><circle cx="${r1(fx)}" cy="${r1(fy)}" r="1.8" class="force-head"/><text x="${r1(fx + 9)}" y="${r1(fy + 4)}" class="force-text">F<tspan baseline-shift="sub" font-size="9">z</tspan></text>`);
     }
+    // further forces at their points of action (numbered as in the list): ⊙ / ⊗ = axial part (+z / −z), arrow = part in the plane
+    P.forces.forEach((q, i) => {
+      const fx = X(q.x), fy = Y(q.y), s = Math.hypot(q.Fx, q.Fy);
+      if ((!s && !q.Fz) || fx < 8 || fx > VW - 8 || fy < 8 || fy > VH - 8) return;
+      if (s) out.push(`<line x1="${r1(fx)}" y1="${r1(fy)}" x2="${r1(fx + q.Fx / s * 34)}" y2="${r1(fy - q.Fy / s * 34)}" class="force" marker-end="url(#${id}-arrF)"/>`);
+      if (q.Fz) out.push(`<circle cx="${r1(fx)}" cy="${r1(fy)}" r="6" class="force" style="fill:none"/>`);
+      out.push(q.Fz < 0 ? `<path d="M${r1(fx - 4.2)},${r1(fy - 4.2)} l8.4,8.4 m0,-8.4 l-8.4,8.4" class="force" style="fill:none"/>` : `<circle cx="${r1(fx)}" cy="${r1(fy)}" r="1.8" class="force-head"/>`);
+      out.push(`<text x="${r1(fx + (q.Fx > 0 ? -9 : 9))}" y="${r1(fy + (q.Fy > 0 ? 16 : -7))}" text-anchor="${q.Fx > 0 ? 'end' : 'start'}" class="force-text halo">${i + 1}</text>`);
+    });
     // axes and legend
     out.push(`<line x1="24" y1="${VH - 24}" x2="58" y2="${VH - 24}" class="dim" marker-end="url(#${id}-arr)"/><text x="62" y="${VH - 20}" class="lbl">x</text>`);
     out.push(`<line x1="24" y1="${VH - 24}" x2="24" y2="${VH - 58}" class="dim" marker-end="url(#${id}-arr)"/><text x="20" y="${VH - 62}" class="lbl">y</text>`);
@@ -758,8 +767,11 @@
       const x = X(c.x), y = yB - c.w * ws;
       out.push(`<path d="M${r1(x)},${r1(y)} l0,4 l-5,3 l10,4 l-10,4 l10,4 l-5,3 l0,4" fill="none" class="pat-axis" style="stroke-dasharray:none"/>`);
     });
-    const xa = X(P.xF), ya = yB - FX.line.reduce((a, p) => Math.abs(p.x - P.xF) < Math.abs(a.x - P.xF) ? p : a, FX.line[0]).w * ws;
-    if (P.Fz) out.push(`<line x1="${r1(xa)}" y1="${r1(ya - 4)}" x2="${r1(xa)}" y2="${r1(ya - 40)}" class="force" marker-end="url(#${id}-arrF)"/><text x="${r1(xa + 6)}" y="${r1(ya - 26)}" class="force-text">F<tspan baseline-shift="sub" font-size="9">z</tspan></text>`);
+    FX.loads.filter(q => q.Fz).forEach(q => {
+      const xa = X(q.x), ya = yB - FX.line.reduce((a, p) => Math.abs(p.x - q.x) < Math.abs(a.x - q.x) ? p : a, FX.line[0]).w * ws;
+      const [y1, y2] = q.Fz > 0 ? [ya - 4, ya - 40] : [ya - 40, ya - 4];
+      out.push(`<line x1="${r1(xa)}" y1="${r1(y1)}" x2="${r1(xa)}" y2="${r1(y2)}" class="force" marker-end="url(#${id}-arrF)"/><text x="${r1(xa + 6)}" y="${r1(ya - 26)}" class="force-text">${q.no || 'F<tspan baseline-shift="sub" font-size="9">z</tspan>'}</text>`);
+    });
     // bar chart: column loads, flexible (filled) vs rigid (outline)
     const yBase = 210, hMax = 80;
     const rig = FX.cols.map(c => c.idx.reduce((s, i) => s + P.bolts[i].FArigid, 0));

@@ -152,6 +152,20 @@
     return { pts, bad };
   }
 
+  // Lists of further loads on a pattern: one load per line, numbers separated by comma, semicolon, space or tab
+  // (# starts a comment). counts = the allowed numbers per line: any other count is reported, not guessed, because
+  // a missing cell would shift the columns.
+  function parseLoads(text, counts) {
+    const rows = [], bad = [];
+    String(text || '').split(/\r?\n/).forEach((line, i) => {
+      const s = line.replace(/#.*/, '').trim();
+      if (!s) return;
+      const v = s.split(/[\s,;]+/).filter(Boolean).map(Number);
+      if (counts.includes(v.length) && v.every(isFinite)) rows.push(v); else bad.push(i + 1);
+    });
+    return { rows, bad };
+  }
+
   // Bolt positions for a circular, rectangular or custom pattern, centred on the bolt-group centroid (mm).
   // The returned array carries cx, cy: the centroid in the user's coordinates (0, 0 for circle and rect).
   function patternBolts(inp) {
@@ -195,14 +209,14 @@
 
   // Flexible flange: the flange is a beam along x (Euler-Bernoulli, EI = E·L_y·t³/12) on elastic supports, one per
   // bolt column (stiffness = number of bolts · k, k = 1/δ_S + 1/δ_P of one closed joint). The base is rigid.
-  // Loads: F_z at x_F and the moment M_y. Returns the column forces, deflection line and flange bending moments.
+  // Loads: any number of { x, Fz, My }, each at its own x. Returns the column forces, deflection line and flange bending moments.
   function flexBeam(pts, opt) {
-    const { k, EI, Fz, My, xF, half } = opt;
+    const { k, EI, loads, half } = opt;
     const cols = [];
     pts.forEach((p, i) => { let c = cols.find(q => Math.abs(q.x - p.x) < 1e-6); if (!c) cols.push(c = { x: p.x, idx: [] }); c.idx.push(i); });
     cols.sort((a, b) => a.x - b.x);
     if (cols.length < 2 || !(k > 0) || !(EI > 0)) return null;
-    const xs = [-half, half, xF].concat(cols.map(c => c.x)).sort((a, b) => a - b);
+    const xs = [-half, half].concat(loads.map(q => q.x), cols.map(c => c.x)).sort((a, b) => a - b);
     const nodes = xs.filter((x, i) => i === 0 || x - xs[i - 1] > 1e-6);
     const nodeOf = x => nodes.findIndex(v => Math.abs(v - x) <= 1e-6);
     const N = nodes.length, K = Array.from({ length: 2 * N }, () => new Array(2 * N).fill(0)), F = new Array(2 * N).fill(0);
@@ -216,9 +230,11 @@
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) K[dof[i]][dof[j]] += m[i][j];
     }
     cols.forEach(c => { c.node = nodeOf(c.x); c.k = k * c.idx.length; K[2 * c.node][2 * c.node] += c.k; });
-    const jF = nodeOf(xF);
-    F[2 * jF] += Fz;
-    F[2 * jF + 1] += -My;                       // a positive M_y lifts the −x side (same sign as the rigid model)
+    loads.forEach(q => {
+      const jF = nodeOf(q.x);
+      F[2 * jF] += q.Fz;
+      F[2 * jF + 1] += -q.My;                   // a positive M_y lifts the −x side (same sign as the rigid model)
+    });
     const u = solveLin(K, F);
     if (!u) return null;
     cols.forEach(c => { c.w = u[2 * c.node]; c.R = c.k * c.w; });
@@ -439,16 +455,28 @@
   //  - 'heel': flange tips about its edge after opening (prying not included): Fz/n + M·h/Σh², h = distance to the heel line
   // Loads: forces in kN, moments in N·m (converted to N and N·mm).
   // F_z acts at (x_F, y_F); its offset adds M_x = F_z·y_F and M_y = −F_z·x_F about the centroid.
+  // Further loads (any number): patForces, lines "Fx, Fy, Fz, x, y, z" with their point of action, and patMoments,
+  // lines "Mx, My, Mz". All act together and are reduced to the centroid: M = Σ M_j + Σ r_j × F_j.
   // stiff (optional) = { k } switches the rectangular pattern to the flexible-flange model along x.
   // wts (optional, mixed bolt sizes): { k: [...], A: [...] } per bolt. Tension is shared by the joint stiffness k
   // about the stiffness-weighted centroid, shear by the stress area A about the area-weighted centroid.
   // With equal weights both reduce to the formulas above.
   function boltPattern(inp, stiff, wts) {
     const pts = patternBolts(inp), n = pts.length;
-    const Fx = (+inp.patFx || 0) * 1000, Fy = (+inp.patFy || 0) * 1000, Fz = (+inp.patFz || 0) * 1000;
+    const Fx0 = (+inp.patFx || 0) * 1000, Fy0 = (+inp.patFy || 0) * 1000, Fz0 = (+inp.patFz || 0) * 1000;
     const xF = (+inp.patXF || 0) - pts.cx, yF = (+inp.patYF || 0) - pts.cy;      // relative to the centroid
-    const Mx0 = (+inp.patMx || 0) * 1000, My0 = (+inp.patMy || 0) * 1000, Mz = (+inp.patMz || 0) * 1000;
-    const Mx = Mx0 + Fz * yF, My = My0 - Fz * xF;
+    const Mx0 = (+inp.patMx || 0) * 1000, My0 = (+inp.patMy || 0) * 1000, Mz0 = (+inp.patMz || 0) * 1000;
+    const inF = parseLoads(inp.patForces, [3, 6]), inM = parseLoads(inp.patMoments, [3]);
+    const forces = inF.rows.map(([fx, fy, fz, xu = 0, yu = 0, z = 0]) => {
+      const q = { Fx: fx * 1000, Fy: fy * 1000, Fz: fz * 1000, xu, yu, x: xu - pts.cx, y: yu - pts.cy, z };
+      return Object.assign(q, { Mx: q.y * q.Fz - z * q.Fy, My: z * q.Fx - q.x * q.Fz, Mz: q.x * q.Fy - q.y * q.Fx });
+    });
+    const moments = inM.rows.map(([mx, my, mz]) => ({ Mx: mx * 1000, My: my * 1000, Mz: mz * 1000 }));
+    // sum over all loads; loads that cancel give exactly 0, not a rounding residue
+    const total = a => { const s = a.reduce((p, v) => p + v, 0); return Math.abs(s) <= 1e-12 * a.reduce((p, v) => p + Math.abs(v), 0) ? 0 : s; };
+    const all = (key, ...own) => total(own.concat(forces.map(q => q[key]), moments.map(q => q[key] || 0)));
+    const Fx = all('Fx', Fx0), Fy = all('Fy', Fy0), Fz = all('Fz', Fz0);
+    const Mx = all('Mx', Mx0, Fz0 * yF), My = all('My', My0, -Fz0 * xF), Mz = all('Mz', Mz0);
     const Sx2 = pts.reduce((s, p) => s + p.x * p.x, 0), Sy2 = pts.reduce((s, p) => s + p.y * p.y, 0), Sr2 = Sx2 + Sy2;
     const Sxy = pts.reduce((s, p) => s + p.x * p.y, 0);
     // Centroid model for any pattern: F_i = F_z/n + b·x_i + c·y_i with Σx²·b + Σxy·c = −M_y and Σxy·b + Σy²·c = M_x.
@@ -546,9 +574,16 @@
         base = { t: bt, E: bm.E, nu: 0.3, mat: bm, support: inp.patBase, ks: Math.max(0, +inp.patKs || 0) };
       }
       const kb = pts.map((p, i) => (wts ? wts.k[i] : stiff.k));
+      // the plate takes all loads through the hub: further forces are moved to its centre (x_F, y_F)
+      const MxH = total([Mx0].concat(moments.map(q => q.Mx), forces.map(q => (q.y - yF) * q.Fz - q.z * q.Fy)));
+      const MyH = total([My0].concat(moments.map(q => q.My), forces.map(q => q.z * q.Fx - (q.x - xF) * q.Fz)));
       if (t > 0 && (!base || (base.t > 0 && (base.support !== 'bed' || base.ks > 0)))) {
-        const fp = flexPlate(pts, { outline, hub, t, E: mat.E, nu: 0.3, kb, Fz, Mx0, My0, xF, yF, base, exclR: Math.max(stiff.dW ? stiff.dW / 2 : 0, 1) });
+        const fp = flexPlate(pts, { outline, hub, t, E: mat.E, nu: 0.3, kb, Fz, Mx0: MxH, My0: MyH, xF, yF, base, exclR: Math.max(stiff.dW ? stiff.dW / 2 : 0, 1) });
         if (fp) {
+          // a further force that pulls on the plate itself, beside the hub
+          const inHub = q => (hub.type === 'disc' ? Math.hypot(q.x - hub.x0, q.y - hub.y0) <= hub.R : Math.abs(q.x - hub.x0) <= hub.hx && Math.abs(q.y - hub.y0) <= hub.hy);
+          const onPlate = q => (outline.type === 'disc' ? Math.hypot(q.x, q.y) <= outline.R : Math.abs(q.x - outline.x0) <= outline.hx && Math.abs(q.y - outline.y0) <= outline.hy);
+          fp.besideHub = forces.map((q, i) => (q.Fz && !q.z && onPlate(q) && !inHub(q) ? i + 1 : 0)).filter(Boolean);
           plate = Object.assign(fp, { t, mat, E: mat.E, base, fAllow: mat.Rp || mat.Rm, brittle: !mat.Rp,
             bAllow: base ? base.mat.Rp || base.mat.Rm : null, kb });
           bolts.forEach((bo, i) => { bo.FArigid = bo.FA; bo.FA = fp.R[i]; bo.FAt = Math.max(0, bo.FA); });
@@ -559,12 +594,15 @@
       const mat = D.MATERIALS[(inp.plates && inp.plates[0] && inp.plates[0].mat) || 'S235'] || D.MATERIALS.S235;
       const t = +inp.patFt > 0 ? +inp.patFt : Math.max(0, +(inp.plates && inp.plates[0] && inp.plates[0].t) || 0);
       const b = +inp.patLy > 0 ? +inp.patLy : (Math.max(...pts.map(p => p.y)) - Math.min(...pts.map(p => p.y)) + 2 * (+inp.patSy || 20));
-      const half = Math.max((+inp.patLx || 0) / 2, ...pts.map(p => Math.abs(p.x)), Math.abs(xF));
+      // F_z, M_y and the further moments at x_F; each further force at its own x (z·F_x is its moment there)
+      const loads = [{ x: xF, Fz: Fz0, My: total([My0].concat(moments.map(q => q.My))) }]
+        .concat(forces.map((q, i) => ({ x: q.x, Fz: q.Fz, My: q.z * q.Fx, no: i + 1 })).filter(q => q.Fz || q.My));
+      const half = Math.max((+inp.patLx || 0) / 2, ...pts.map(p => Math.abs(p.x)), ...loads.map(q => Math.abs(q.x)));
       const EI = mat.E * b * t * t * t / 12;
-      const fb = flexBeam(pts, { k: stiff.k, EI, Fz, My: My0, xF, half });
+      const fb = flexBeam(pts, { k: stiff.k, EI, loads, half });
       if (fb) {
         const W = b * t * t / 6, sig = fb.Mmax / W;
-        flex = Object.assign(fb, { t, b, E: mat.E, EI, k: stiff.k, half, W, sig, mat, fAllow: mat.Rp || mat.Rm, brittle: !mat.Rp });
+        flex = Object.assign(fb, { loads, t, b, E: mat.E, EI, k: stiff.k, half, W, sig, mat, fAllow: mat.Rp || mat.Rm, brittle: !mat.Rp });
         bolts.forEach((bo, i) => {
           const c = fb.cols.find(q => q.idx.includes(i));
           bo.FArigid = bo.FA;
@@ -578,7 +616,7 @@
     if (critA.FQ >= critQ.FQ * (1 - 1e-9)) critQ = critA;          // ties: report the max-tension bolt
     const ratio = Math.min(1, Math.max(0, +inp.patR || 0));
     const rigidMax = flex || plate ? Math.max(0, ...bolts.map(b => b.FArigid)) : null;
-    return { n, bolts, method, Fx, Fy, Fz, Mx, My, Mz, Mx0, My0, xF, yF, Sx2, Sy2, Sxy, Sr2, Sh2, det, bx, cy: cy_, lineDir, unresisted,
+    return { n, bolts, method, Fx, Fy, Fz, Mx, My, Mz, Fz0, Mx0, My0, xF, yF, forces, moments, badForces: inF.bad, badMoments: inM.bad, Sx2, Sy2, Sxy, Sr2, Sh2, det, bx, cy: cy_, lineDir, unresisted,
       custom: inp.patType === 'custom', cx0: pts.cx, cy0: pts.cy, bad: pts.bad, c, u, Mb, critA, critQ, flex, plate, rigidMax, weighted, mainId,
       FAmax: Math.max(0, critA.FA), FQmax: critQ.FQ, ratio, sameBolt: critA.FQ >= critQ.FQ * (1 - 1e-9),
       compression: bolts.some(b => b.FA < 0) };
@@ -703,12 +741,15 @@
       if (pat.plate) {
         const PL = pat.plate;
         if (PL.outside) add('warn', 'Plate flange: ' + PL.outside + ' bolt(s) lie outside the flange outline; enlarge the flange size.');
+        if (PL.besideHub.length) add('warn', 'Plate flange: further force ' + PL.besideHub.join(', ') + ' acts on the plate beside the hub or web, but this model brings all loads in through the hub. The bolts next to that force can get more tension than shown; enlarge the hub to cover the force or check it separately.');
         if (PL.hub.auto) add('info', 'Plate flange: the load enters through a stiff ' + (PL.hub.type === 'disc' ? 'hub of Ø ' + fmtN(2 * PL.hub.R, 0) : 'web footprint of ' + fmtN(2 * PL.hub.hx, 0) + ' × ' + fmtN(2 * PL.hub.hy, 0)) + ' mm (estimated); enter the real hub or web size for a better result.');
         if (PL.base && PL.base.support === 'edges') add('info', 'Flexible base: the base plate is simply supported along the flange outline. A base that is supported further out bends more.');
       }
       inp = Object.assign({}, inp, { FAmax: pat.FAmax / 1000, FAmin: pat.ratio * pat.FAmax / 1000, FQ: pat.FQmax / 1000 });
       if (pat.n < 2) add('error', 'The bolt pattern needs at least two bolts' + (pat.custom ? ': enter one bolt per line as x, y (mm).' : '.'));
       if (pat.bad && pat.bad.length) add('warn', 'Custom bolt positions: line ' + pat.bad.join(', ') + ' could not be read and is ignored. Enter x, y in mm, one bolt per line, optionally followed by a size and a property class such as M6, 12.9.');
+      const skipped = [['forces', pat.badForces, 'three numbers F<sub>x</sub>, F<sub>y</sub>, F<sub>z</sub> (kN) or six with the point of action x, y, z (mm)'], ['moments', pat.badMoments, 'three numbers M<sub>x</sub>, M<sub>y</sub>, M<sub>z</sub> (N·m)']];
+      skipped.forEach(([what, bad, want]) => { if (bad.length) add('error', 'Bolt pattern: line ' + bad.join(', ') + ' of the further ' + what + ' could not be read, so this load is missing from the results. Enter ' + want + ', with a point as the decimal sign.'); });
       if (pat.method === 'centroid' && pat.unresisted > 1e-6 * (Math.abs(pat.Mx) + Math.abs(pat.My) + 1)) add('warn', 'Bolt pattern: all bolts lie on one line, so the moment about that line (' + fmtN(pat.unresisted / 1000, 1) + ' N·m) cannot be carried by bolt tension in the centroid model. It must be taken by contact at the flange edge: use the heel model or add bolts off the line.');
       if (!pat.sameBolt && pat.FQmax > 0 && pat.FAmax > 0) add('info', 'Bolt pattern: the highest tension (bolt ' + pat.critA.i + ') and the highest shear (bolt ' + pat.critQ.i + ') are on different bolts. Both maxima are applied to one bolt, which is conservative.');
       if (pat.method === 'centroid' && pat.compression && pat.Mb > 0) add('info', 'Bolt pattern: bending is taken about the bolt-group centroid, which assumes the joint stays closed (check that the residual clamp load stays positive). For a joint that may open, or for ultimate loads, use the heel model.');
@@ -1420,7 +1461,7 @@
     return dec > 0 ? s.replace(/\.?0+$/, '') || '0' : s;
   }
 
-  const CALC = { calculate, flexPlate, bandSolve, boltPattern, patternBolts, parsePoints, parseStacks, sizeInput, jointParts, normClass, normJoint, JOINT_LABEL, threadGeometry, FMzul, torqueK, plateResilience, preloadVsFriction, fmtN, findThread, boltClass, STD_LENGTHS };
+  const CALC = { calculate, flexPlate, bandSolve, boltPattern, patternBolts, parsePoints, parseLoads, parseStacks, sizeInput, jointParts, normClass, normJoint, JOINT_LABEL, threadGeometry, FMzul, torqueK, plateResilience, preloadVsFriction, fmtN, findThread, boltClass, STD_LENGTHS };
   if (typeof module !== 'undefined' && module.exports) module.exports = CALC;
   else root.BJ_CALC = CALC;
 })(typeof window !== 'undefined' ? window : globalThis);
