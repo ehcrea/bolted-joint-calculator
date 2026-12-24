@@ -671,6 +671,9 @@
     $('#pat-pts-info').innerHTML = P.custom ? P.n + ' bolts read' + (P.bad.length ? ', line ' + P.bad.join(', ') + ' ignored' : '') + '. Centroid C at (' + f(P.cx0, 1) + ', ' + f(P.cy0, 1) + ') mm.' : '';
     const stk = P.custom ? C.parseStacks(state.patStacks, state.plates) : null, names = stk ? Object.keys(stk.stacks) : [];
     $('#pat-stacks-info').innerHTML = !stk ? '' : (names.length ? names.map(nm => '@' + nm + ': ' + stk.stacks[nm].map(p => p.mat + ' ' + f(p.t, 1)).join(' + ') + ' = ' + f(stk.stacks[nm].reduce((s, p) => s + p.t, 0), 1) + ' mm').join(' · ') : 'No part stacks: every bolt clamps the parts of section 2.') + (stk.bad.length ? ' Line ' + stk.bad.join(', ') + ' ignored.' : '');
+    const further = P.forces.length + P.moments.length, plural = (n, w) => n + ' further ' + w + (n === 1 ? '' : 's');
+    const badL = [['forces', P.badForces], ['moments', P.badMoments]].filter(q => q[1].length).map(([w, b]) => ' Line ' + b.join(', ') + ' of the ' + w + ' could not be read.').join('');
+    $('#pat-loads-info').innerHTML = (further ? plural(P.forces.length, 'force') + ', ' + plural(P.moments.length, 'moment') + '. Total of all loads at the ' + (P.custom ? 'centroid C' : 'pattern centre') + ': F = (' + [P.Fx, P.Fy, P.Fz].map(v => f(v / 1000, 2)).join(', ') + ') kN, M = (' + [P.Mx, P.My, P.Mz].map(v => f(v / 1000, 1)).join(', ') + ') N·m.' : 'No further loads.') + badL;
     $('#pat-sizes').hidden = !MX;
     if (MX) {
       const worst = cs => cs.some(c => c.status === 'error') ? 'error' : cs.some(c => c.status === 'warn') ? 'warn' : 'ok';
@@ -785,7 +788,7 @@
         rows.splice(1, 1,
           ['k = 1/δ<sub>S</sub> + 1/δ<sub>P</sub> (per bolt, joint closed)', '1/' + sci(PT.stiff.deltaS) + ' + 1/' + sci(PT.stiff.deltaP), N(FX.k / 1000, 0) + ' kN/mm'],
           ['EI = E·L<sub>y</sub>·t³/12 (flange as a beam along x)', N(FX.E, 0) + '·' + N(FX.b, 0) + '·' + N(FX.t, 1) + '³/12', sci(FX.EI) + ' N·mm²'],
-          ['Beam on ' + FX.cols.length + ' spring supports (n<sub>col</sub>·k), F<sub>z</sub> at x<sub>F</sub> = ' + N(PT.xF, 1) + ' mm, M<sub>y</sub> = ' + mm(PT.My0) + ' N·m', 'column x = ' + N(cc.x, 1) + ' mm: R = k<sub>col</sub>·w = ' + N(cc.k / 1000, 0) + '·' + N(cc.w * 1000, 2) + ' µm', kN(cc.R)],
+          ['Beam on ' + FX.cols.length + ' spring supports (n<sub>col</sub>·k), ' + FX.loads.map(q => (q.no ? 'force ' + q.no + ': F<sub>z</sub> = ' + kN(q.Fz) + ' at x = ' : 'F<sub>z</sub>' + (FX.loads.length > 1 ? ' = ' + kN(q.Fz) : '') + ' at x<sub>F</sub> = ') + N(q.x, 1) + ' mm, M<sub>y</sub> = ' + mm(q.My) + ' N·m').join('; '), 'column x = ' + N(cc.x, 1) + ' mm: R = k<sub>col</sub>·w = ' + N(cc.k / 1000, 0) + '·' + N(cc.w * 1000, 2) + ' µm', kN(cc.R)],
           ['F<sub>A,i</sub> = R<sub>col</sub>/n<sub>col</sub> + M<sub>x</sub>·y<sub>i</sub>/Σy²', 'bolt ' + cb.i + ': ' + kN(cc.R) + '/' + cc.idx.length + ' + ' + mm(PT.Mx) + '·' + N(cb.y, 1) + '/' + N(PT.Sy2, 0), kN(cb.FA) + ' (rigid ' + kN(cb.FArigid) + ')'],
           ['σ = M<sub>max</sub> / (L<sub>y</sub>·t²/6)', N(FX.Mmax / 1000, 1) + ' N·m at x = ' + N(FX.xM, 1) + ' mm', N(FX.sig, 0) + ' MPa']);
       }
@@ -800,6 +803,13 @@
         for (let i = rows.length - 1; i >= 0; i--) if (!rows[i]) rows.splice(i, 1);
       }
       if (PT.custom && !PT.flex) rows.splice(1, 0, ['Centroid C = mean of the bolt positions; F<sub>z</sub> offset → M<sub>x</sub> += F<sub>z</sub>·y<sub>F</sub>, M<sub>y</sub> −= F<sub>z</sub>·x<sub>F</sub> (from C)', 'x<sub>F</sub>, y<sub>F</sub> = ' + N(PT.xF, 1) + ', ' + N(PT.yF, 1) + ' mm', '(' + N(PT.cx0, 1) + ', ' + N(PT.cy0, 1) + ') mm']);
+      if (PT.forces.length || PT.moments.length) {
+        const v3 = (q, ks, d) => '(' + ks.map(k => N(q[k] / 1000, d)).join(', ') + ')', FK = ['Fx', 'Fy', 'Fz'], MK = ['Mx', 'My', 'Mz'];
+        rows.unshift(
+          ...PT.forces.map((q, i) => ['Further force ' + (i + 1) + (i ? '' : ': M = r × F = (y·F<sub>z</sub> − z·F<sub>y</sub>, z·F<sub>x</sub> − x·F<sub>z</sub>, x·F<sub>y</sub> − y·F<sub>x</sub>), r from the centroid'), 'F = ' + v3(q, FK, 2) + ' kN, r = (' + [q.x, q.y, q.z].map(v => N(v, 1)).join(', ') + ') mm', 'M = ' + v3(q, MK, 1) + ' N·m']),
+          ...PT.moments.map((q, i) => ['Further moment ' + (i + 1), '', 'M = ' + v3(q, MK, 1) + ' N·m']),
+          ['All loads at the centroid: F = ΣF<sub>j</sub>, M = ΣM<sub>j</sub> + Σr<sub>j</sub> × F<sub>j</sub>', 'with the loads from the fields; F = ' + v3(PT, FK, 2) + ' kN', 'M = ' + v3(PT, MK, 1) + ' N·m']);
+      }
       if (PT.weighted) {
         const W = PT.weighted, gb = PT.critA;
         rows.splice(rows.length - 3, 2,

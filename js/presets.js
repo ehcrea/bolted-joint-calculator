@@ -14,7 +14,7 @@
     nFSy: 1.25, nFSu: 1.4, nFSsep: 1.2, nFSslip: 1.2, nFF: 1.15,
     patOn: false, patType: 'circle', patMethod: 'centroid', patN: 6, patPCD: 100, patAngle: 90, patDf: 130,
     patNx: 2, patNy: 2, patSx: 80, patSy: 60, patPerimeter: true, patLx: 110, patLy: 90,
-    patFx: 0, patFy: 0, patFz: 0, patMx: 0, patMy: 0, patMz: 0, patR: 0, patXF: 0, patYF: 0, patFlex: false, patFlexModel: 'beam', patFt: '', patHubX: '', patHubY: '', patBase: 'rigid', patBt: '', patKs: 0.2, patPts: '', patStacks: '', patEdge: 15, partT: '',
+    patFx: 0, patFy: 0, patFz: 0, patMx: 0, patMy: 0, patMz: 0, patR: 0, patXF: 0, patYF: 0, patForces: '', patMoments: '', patFlex: false, patFlexModel: 'beam', patFt: '', patHubX: '', patHubY: '', patBase: 'rigid', patBt: '', patKs: 0.2, patPts: '', patStacks: '', patEdge: 15, partT: '',
     pryOn: false, pryA: 30, pryB: 25, pryW: 60, pryT: '', pryUlt: 'none', pryGamma: 1.5, pryR: '',
     eccOn: false, eccC: 50, eccB: 40, eccS: 0, eccA: 0, eccU: '', eccMB: 0, eccI: '', eccOpen: false,
   };

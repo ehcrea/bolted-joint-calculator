@@ -289,6 +289,62 @@ ok(C.boltClass('8.8', 20).Rp === 660 && C.boltClass('8.8', 16).Rp === 640, '8.8 
   ok(bad.issues.some(i => i.level === 'error'), 'custom pattern with one bolt is an error');
 }
 
+// ---- any number of further forces and moments on a pattern ----
+{
+  const L = C.parseLoads('1, 2, 3 # pump\n\n# note\n1;2;3;4;5;6\n1\t2\t3\t4\n1, 2, x\n1,5, 0, 0', [3, 6]);
+  ok(L.rows.length === 2 && L.bad.join() === '5,6,7', 'load list: 3 or 6 numbers per line, everything else reported');
+  const irr = { patType: 'custom', patPts: '-500, 300\n-430, 300\n-360, 310\n-500, 360\n-400, 380' };
+  const sum = (p, g) => p.bolts.reduce((s, b) => s + g(b), 0);
+  // one force with a lever arm out of the joint plane, by hand: 2 kN along y, 100 mm above a 4-bolt 60 × 40 grid
+  const lug = C.boltPattern({ patType: 'rect', patNx: 2, patNy: 2, patSx: 60, patSy: 40, patForces: '0, 2, 0, 30, 0, 100' });
+  near(lug.Mx, -200000, 1e-12, 'M_x = −z·F_y');
+  near(lug.Mz, 60000, 1e-12, 'M_z = x·F_y');
+  near(lug.bolts.find(b => b.x > 0 && b.y < 0).FA, 200000 / 80, 1e-12, 'tension from the lever arm: M / (4·20 mm)');
+  near(lug.bolts.find(b => b.x > 0 && b.y > 0).qy, 500 + 60000 * 30 / 5200, 1e-12, 'direct shear plus torsion');
+  // equilibrium of 40 forces and 15 moments on an irregular pattern, for all six components
+  const F = [...Array(40).keys()].map(i => [Math.sin(i) * 5, Math.cos(2 * i) * 4, Math.sin(3 * i + 1) * 6, -430 + 90 * Math.cos(i), 330 + 70 * Math.sin(5 * i), 80 * Math.sin(i + 2)]);
+  const M = [...Array(15).keys()].map(i => [90 * Math.sin(i), 70 * Math.cos(i), 50 * Math.sin(2 * i)]);
+  const own = { patFx: 1, patFy: -2, patFz: 6, patXF: -370, patYF: 370, patMx: 50, patMy: -30, patMz: 20 };
+  const txt = a => a.map(r => r.join(', ')).join('\n');
+  const many = C.boltPattern(Object.assign({ patForces: txt(F), patMoments: txt(M) }, irr, own));
+  const tF = k => F.reduce((s, r) => s + r[k], 0), tM = k => M.reduce((s, r) => s + r[k], 0);
+  near(sum(many, b => b.FA), 1000 * (6 + tF(2)), 1e-9, 'many loads: ΣF_z');
+  near(sum(many, b => b.qx), 1000 * (1 + tF(0)), 1e-9, 'many loads: ΣF_x');
+  near(sum(many, b => b.qy), 1000 * (-2 + tF(1)), 1e-9, 'many loads: ΣF_y');
+  // moments about the user's origin: the fields F_x, F_y act at the centroid
+  near(sum(many, b => b.yu * b.FA), 1000 * (50 + 6 * 370 + tM(0) + F.reduce((s, r) => s + r[4] * r[2] - r[5] * r[1], 0)), 1e-9, 'many loads: ΣM_x');
+  near(sum(many, b => -b.xu * b.FA), 1000 * (-30 + 6 * 370 + tM(1) + F.reduce((s, r) => s + r[5] * r[0] - r[3] * r[2], 0)), 1e-9, 'many loads: ΣM_y');
+  near(sum(many, b => b.xu * b.qy - b.yu * b.qx), 1000 * (20 + many.cx0 * -2 - many.cy0 * 1 + tM(2) + F.reduce((s, r) => s + r[3] * r[1] - r[4] * r[0], 0)), 1e-9, 'many loads: ΣM_z');
+  // superposition: the sum of one run per load
+  const single = [C.boltPattern(Object.assign({}, irr, own))].concat(F.map(r => C.boltPattern(Object.assign({ patForces: r.join(' ') }, irr))), M.map(r => C.boltPattern(Object.assign({ patMoments: r.join(' ') }, irr))));
+  many.bolts.forEach((b, i) => ['FA', 'qx', 'qy'].forEach(k => ok(Math.abs(b[k] - single.reduce((s, p) => s + p.bolts[i][k], 0)) < 1e-6, 'superposition ' + k + ', bolt ' + b.i)));
+  // the lists alone give the same result as the fields, in every model
+  const base = { patOn: true, patType: 'rect', patNx: 4, patNy: 2, patSx: 60, patSy: 60, patLx: 220, patLy: 100, patPerimeter: false, patR: 0, FQ: 0, plates: [{ mat: 'E295', t: 15 }, { mat: 'E295', t: 20 }] };
+  for (const [name, o] of [['centroid', {}], ['heel', { patMethod: 'heel' }], ['beam', { patFlex: true }], ['plate', { patFlex: true, patFlexModel: 'plate', patHubX: 60, patHubY: 60 }]]) {
+    const a = C.calculate(stateFrom(Object.assign({}, base, o, { patFz: 8, patXF: 20, patYF: 5, patMx: 60, patMy: -40, patMz: 30, patFx: 1 })));
+    const b = C.calculate(stateFrom(Object.assign({}, base, o, { patXF: 20, patYF: 5, patForces: '1, 0, 0\n0, 0, 5, 20, 5, 0\n0, 0, 3, 20, 5, 0', patMoments: '60, -40, 0\n0, 0, 30' })));
+    a.pat.bolts.forEach((q, i) => ok(Math.abs(q.FA - b.pat.bolts[i].FA) < 1e-4 && Math.abs(q.FQ - b.pat.bolts[i].FQ) < 1e-6, 'lists = fields, ' + name + ' model, bolt ' + q.i));
+    near(b.MA, a.MA, 1e-12, 'lists = fields: torque, ' + name);
+    // loads apart from each other keep the equilibrium in every model
+    const c = C.calculate(stateFrom(Object.assign({}, base, o, { patForces: '0, 0, 5, -80, 10, 0\n0.5, -1, 4, 70, -20, 40' }))).pat;
+    if (name !== 'heel') {                       // the heel model also has the contact force at the edge
+      near(sum(c, q => q.FA), 9000, 1e-6, 'two forces: ΣF_z, ' + name);
+      near(sum(c, q => q.y * q.FA), 5000 * 10 - 4000 * 20 + 1000 * 40, 1e-5, 'two forces: ΣM_x, ' + name);
+      near(sum(c, q => -q.x * q.FA), 5000 * 80 - 4000 * 70 + 500 * 40, 1e-5, 'two forces: ΣM_y, ' + name);
+    }
+  }
+  // flexible beam: each force bends the flange at its own place
+  const beam = f => C.calculate(stateFrom(Object.assign({}, base, { patFlex: true, patForces: f }))).pat;
+  ok(beam('0, 0, 4, -90, 0, 0\n0, 0, 4, 90, 0, 0').bolts[0].FA > 1.5 * beam('0, 0, 8').bolts[0].FA, 'beam: two forces at the ends load the end bolts more than their sum in the middle');
+  const plate = f => C.calculate(stateFrom(Object.assign({}, base, { patFlex: true, patFlexModel: 'plate', patHubX: 40, patHubY: 40, patForces: f }))).issues.some(i => /beside the hub/.test(i.text));
+  ok(plate('0, 0, 4, 80, 0, 0') && !plate('0, 0, 4, 10, 0, 0') && !plate('0, 0, 4, 300, 0, 0') && !plate('0, 1, 0, 80, 0, 0'), 'plate: warned about a force on the plate beside the hub');
+  // loads that cancel leave nothing, an unreadable line is an error
+  const zero = C.boltPattern(Object.assign({ patForces: '0.1, 0, 0.1\n0.2, 0, 0.2\n-0.3, 0, -0.3' }, irr));
+  ok(zero.Fx === 0 && zero.Fz === 0 && zero.Mb === 0 && zero.FAmax === 0, 'loads that cancel: exactly zero');
+  const bad = C.calculate(stateFrom(Object.assign({}, base, { patFz: 2, patForces: '0, 0, 1\n0, 0' })));
+  ok(bad.status === 'error' && bad.issues.some(i => i.level === 'error' && /line 2 of the further forces/.test(i.text)), 'unreadable load line is an error');
+}
+
 // ---- mixed bolt sizes in one pattern ----
 {
   const pp = C.parsePoints('0, 0, M6\n10 0 m10x1.25\n5, 5, M7\n3, 3');

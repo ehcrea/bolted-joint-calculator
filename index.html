@@ -22,7 +22,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=42">
+  <link rel="stylesheet" href="css/style.css?v=43">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -257,7 +257,7 @@
               <label><span class="lt">Edge beyond outermost bolt <span class="tip" tabindex="0" title="Distance from the outermost bolt to the flange edge on the compression side, for the heel model.">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="patEdge"></label>
             </div>
           </div>
-          <p class="hint">Loads on the whole flange: F<sub>z</sub> at (x<sub>F</sub>, y<sub>F</sub>), the others at the pattern centre (centroid C for custom positions). z is the bolt axis (pulling the joint apart is +); moments follow the right-hand rule.</p>
+          <p class="hint">Loads on the whole flange: F<sub>z</sub> at (x<sub>F</sub>, y<sub>F</sub>), the others at the pattern centre (centroid C for custom positions). More loads go in the two lists below. z is the bolt axis (pulling the joint apart is +); moments follow the right-hand rule.</p>
           <div class="grid2">
             <label><span class="lt">F<sub>x</sub></span> <span class="u">(kN)</span><input type="number" step="any" data-key="patFx"></label>
             <label><span class="lt">M<sub>x</sub> <span class="tip" tabindex="0" title="Bending about x: a positive Mx loads the bolts on the +y side in tension.">ⓘ</span></span> <span class="u">(N·m)</span><input type="number" step="any" data-key="patMx"></label>
@@ -268,6 +268,13 @@
             <label><span class="lt">F<sub>z</sub> acts at x<sub>F</sub> <span class="tip" tabindex="0" title="Position of the axial load from the pattern centre. An offset adds a moment (rigid model) or loads the nearer bolts more (flexible flange).">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" data-key="patXF"></label>
             <label><span class="lt">F<sub>z</sub> acts at y<sub>F</sub></span> <span class="u">(mm)</span><input type="number" step="any" data-key="patYF"></label>
             <label><span class="lt">Load ratio min/max <span class="tip" tabindex="0" title="For fatigue: the minimum of the load cycle as a share of the maximum (0 = pulsating, 1 = static).">ⓘ</span></span><input type="number" step="0.1" min="0" max="1" data-key="patR"></label>
+          </div>
+          <div class="pat-loads">
+            <label><span class="lt">Further forces F<sub>x</sub>, F<sub>y</sub>, F<sub>z</sub> [, x, y, z] <span class="tip" tabindex="0" title="Any number of further forces, one per line: Fx, Fy, Fz in kN, then the point of action x, y, z in mm. x and y use the same origin as the bolt positions; z is the height above the joint plane, positive towards the bolt head. A force above the joint plane also bends the pattern, one beside the centre also twists it. Three numbers alone act at x = y = z = 0. All loads act at the same time. Separate with a comma, space or tab, so columns pasted from a spreadsheet work; text after # is ignored.">ⓘ</span></span> <span class="u">(kN and mm, one force per line)</span>
+              <textarea data-key="patForces" data-text rows="3" spellcheck="false" placeholder="0, 2, 0, 50, 0, 120  # pipe&#10;1.5, 0, -3, -40, 30, 0"></textarea></label>
+            <label><span class="lt">Further moments M<sub>x</sub>, M<sub>y</sub>, M<sub>z</sub> <span class="tip" tabindex="0" title="Any number of further moments, one per line: Mx, My, Mz in N·m, right-hand rule. A free moment has no point of action. Text after # is ignored.">ⓘ</span></span> <span class="u">(N·m, one moment per line)</span>
+              <textarea data-key="patMoments" data-text rows="2" spellcheck="false" placeholder="0, 80, 25  # motor"></textarea></label>
+            <p class="hint" id="pat-loads-info"></p>
           </div>
           <label class="check"><input type="checkbox" data-key="patFlex"> Flexible flange (bolts on elastic supports) <span class="tip" tabindex="0" title="The flange bends between the bolts, so the bolts near a local load carry more than the rigid model says. Each bolt is a spring with the stiffness of the closed joint. Rectangular grids can use a beam along x (y rigid) or a plate; circular and custom patterns use the plate. Centroid model only.">ⓘ</span></label>
           <div class="grid2" data-show="pat-flex">
@@ -609,7 +616,7 @@
     <p>Tick <b>Loads act on a bolt pattern</b> in section 6. The tool shares the load between the bolts and checks the most loaded one, so you do not enter F<sub>A</sub> and F<sub>Q</sub> in section 5.</p>
     <ol>
       <li><b>Choose the pattern</b>: a circle, a rectangular grid, or custom positions (one bolt per line as x, y in mm).</li>
-      <li><b>Enter the load on the whole flange</b>, with the signs of the sketch.</li>
+      <li><b>Enter the load on the whole flange</b>, with the signs of the sketch. If several loads act at once, add them under <i>Further forces</i> and <i>Further moments</i>, one per line.</li>
       <li><b>Choose the model.</b> <i>Centroid</i> is right for a preloaded joint that stays closed. <i>Heel at flange edge</i> is for a joint that has opened, or for ultimate loads.</li>
       <li><b>Tick Flexible flange</b> if the flange is thin or the load acts close to a few bolts. Those bolts then take more than their share.</li>
     </ol>
@@ -617,6 +624,7 @@
     <p>In the results, the red ring marks the most loaded bolt. With mixed bolts, the table checks every type.</p>
     <details class="help-more"><summary>Formulas and details</summary>
     <p>Tick <b>Loads act on a bolt pattern</b> in section 6 and enter the forces and moments on the whole flange. The axial load F<sub>z</sub> can act off-centre at (x<sub>F</sub>, y<sub>F</sub>). The bolts form a circle, a rectangular grid, or <b>custom positions</b>: paste x, y in mm, one bolt per line, from any origin (a drawing datum, or two columns from a spreadsheet). For custom patterns the coordinates and x<sub>F</sub>, y<sub>F</sub> use your origin; the tool moves everything to the bolt-group centroid C, which is shown in the plan view. <i>Start from</i> copies the current circle or grid into the list so you can edit single bolts. By default the tool treats the flange as rigid (the classical bolt-group model):</p>
+    <p><b>Several loads</b>. <i>Further forces</i> takes any number of forces as <code>Fx, Fy, Fz, x, y, z</code> (kN, mm) and <i>Further moments</i> any number of moments as <code>Mx, My, Mz</code> (N·m). They act together with the loads in the fields above. The tool moves every load to the centroid C: F = ΣF<sub>j</sub> and M = ΣM<sub>j</sub> + Σr<sub>j</sub> × F<sub>j</sub>, with r<sub>j</sub> from C to the point of action. So M<sub>x</sub> = Σ(y·F<sub>z</sub> − z·F<sub>y</sub>), M<sub>y</sub> = Σ(z·F<sub>x</sub> − x·F<sub>z</sub>) and M<sub>z</sub> = Σ(x·F<sub>y</sub> − y·F<sub>x</sub>), plus the free moments. z counts from the joint plane towards the bolt head. The total is shown below the lists. The load ratio min/max applies to all loads together.</p>
     <ul>
       <li><b>Shear</b> F<sub>x</sub>, F<sub>y</sub> is shared equally; torsion M<sub>z</sub> adds a shear M<sub>z</sub>·r<sub>i</sub>/Σr² at right angles to each bolt radius.</li>
       <li><b>Tension</b> F<sub>z</sub> is shared equally; bending adds M·y<sub>i</sub>/Σy² about the bolt-group centroid (<b>centroid model</b>, valid while the preloaded joint stays closed; for unsymmetric patterns with Σxy ≠ 0 the tool solves Σx²·b + Σxy·c = −M<sub>y</sub>, Σxy·b + Σy²·c = M<sub>x</sub> and uses F<sub>A,i</sub> = F<sub>z</sub>/n + b·x<sub>i</sub> + c·y<sub>i</sub>; bolts on one line cannot carry the moment about that line, which is flagged) or M·h<sub>i</sub>/Σh² about the flange edge (<b>heel model</b>, for a joint that has opened or for ultimate loads; for custom patterns the edge lies the given distance beyond the outermost bolt).</li>
@@ -638,13 +646,13 @@
     <p><b>Flexible flange</b> (centroid model). A rigid flange shares a load by lever arms alone. A real flange bends, so the bolts close to a local load take more and the distant ones less. Tick <b>Flexible flange</b> and choose the flange model: a <b>beam</b> along x (rectangular grids only) or a <b>plate</b> (any pattern). The beam is Euler–Bernoulli, width L<sub>y</sub>, thickness t, E of the first clamped part, resting on one spring per bolt column:</p>
     <ul>
       <li><b>Spring stiffness</b> per bolt k = 1/δ<sub>S</sub> + 1/δ<sub>P</sub>, the stiffness of the closed, preloaded joint against an external load (bolt stretching and parts unloading in parallel). It comes from the same VDI 2230 resiliences as the single-bolt check.</li>
-      <li>F<sub>z</sub> at x<sub>F</sub> and M<sub>y</sub> load the beam. It is solved with beam finite elements (exact for point loads), giving each column load R = k<sub>col</sub>·w, the deflection line and the largest flange bending moment. Along y the flange stays rigid: M<sub>x</sub> (including F<sub>z</sub>·y<sub>F</sub>) is shared by y<sub>i</sub>/Σy².</li>
+      <li>F<sub>z</sub> at x<sub>F</sub> and M<sub>y</sub> load the beam; each further force acts at its own x, further moments at x<sub>F</sub>. It is solved with beam finite elements (exact for point loads), giving each column load R = k<sub>col</sub>·w, the deflection line and the largest flange bending moment. Along y the flange stays rigid: M<sub>x</sub> (including F<sub>z</sub>·y<sub>F</sub>) is shared by y<sub>i</sub>/Σy².</li>
       <li>The result is compared with the rigid model bolt by bolt, and the flange bending stress M<sub>max</sub>/(L<sub>y</sub>·t²/6) is checked against R<sub>p</sub>. A very thick flange gives the rigid result; a thin one puts most of the load on the nearest bolt.</li>
     </ul>
     <p><b>Plate flange</b>. The flange is a Kirchhoff plate (bending stiffness D = E·t³/(12(1 − ν²)), ν = 0.3) over its outline: L<sub>x</sub> × L<sub>y</sub> for a grid, the flange Ø for a circle, and for custom positions the bolt field plus the edge distance. It is meshed with about 32 rectangular ACM plate elements on the long side, with a grid line through every bolt, and solved with a banded Cholesky factorisation in the browser.</p>
     <ul>
       <li>Each bolt is a point spring k<sub>i</sub> = 1/δ<sub>S</sub> + 1/δ<sub>P</sub> (per bolt type for mixed bolts). Its load is F<sub>A,i</sub> = k<sub>i</sub>·(w<sub>flange</sub> − w<sub>base</sub>) at the bolt.</li>
-      <li>The loads enter through a stiff <b>hub or web</b> (3× the flange thickness), centred at (x<sub>F</sub>, y<sub>F</sub>): a disc for circular flanges, a rectangle otherwise. Enter its real size; blank estimates it from the bolt spacing. F<sub>z</sub>, M<sub>x</sub> and M<sub>y</sub> are spread over its nodes with their resultant exactly at (x<sub>F</sub>, y<sub>F</sub>), so Σ F<sub>A</sub> and the moments match the rigid model.</li>
+      <li>The loads enter through a stiff <b>hub or web</b> (3× the flange thickness), centred at (x<sub>F</sub>, y<sub>F</sub>): a disc for circular flanges, a rectangle otherwise. Enter its real size; blank estimates it from the bolt spacing. F<sub>z</sub>, M<sub>x</sub> and M<sub>y</sub> are spread over its nodes with their resultant exactly at (x<sub>F</sub>, y<sub>F</sub>), so Σ F<sub>A</sub> and the moments match the rigid model. Further forces and moments also enter through this hub, so set x<sub>F</sub>, y<sub>F</sub> to its centre even if F<sub>z</sub> is 0; a further force that pulls on the plate beside the hub gives a warning.</li>
       <li><b>Flexible base</b>: instead of a rigid foundation, a second plate of the same outline (thickness and material of the last clamped part or the tapped part, or your own) lies under the joint. It is either <b>simply supported along its edge</b> (a frame or box around the flange) or <b>bedded</b> on a Winkler foundation with modulus k<sub>s</sub> (N/mm³). A very thick or very stiffly bedded base gives the rigid-base result.</li>
       <li>The von Mises bending stress σ<sub>v</sub> = √(σ<sub>x</sub>² + σ<sub>y</sub>² − σ<sub>x</sub>σ<sub>y</sub> + 3τ²), σ = 6m/t², is read at the element centres, t/2 away from the hub or web and from the bolt heads, where a plate model with point supports is singular. It is checked against R<sub>p</sub> for the flange and for the base. It is a nominal stress: welds and fillets at the web toe need their own check.</li>
     </ul>
@@ -759,12 +767,12 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="js/data.js?v=42"></script>
-  <script src="js/calc.js?v=42"></script>
-  <script src="js/presets.js?v=42"></script>
-  <script src="js/guide.js?v=42"></script>
-  <script src="js/drawing.js?v=42"></script>
-  <script src="js/anim.js?v=42"></script>
-  <script src="js/app.js?v=42"></script>
+  <script src="js/data.js?v=43"></script>
+  <script src="js/calc.js?v=43"></script>
+  <script src="js/presets.js?v=43"></script>
+  <script src="js/guide.js?v=43"></script>
+  <script src="js/drawing.js?v=43"></script>
+  <script src="js/anim.js?v=43"></script>
+  <script src="js/app.js?v=43"></script>
 </body>
 </html>
