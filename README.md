@@ -2,7 +2,7 @@
 
 **Live:** https://tools.ehcrea.com/bolted-joint-calculator/
 
-**Status:** v0.5. The calculation core and visuals work; translations, inch units and more joint types are still to come (see the roadmap).
+**Status:** v0.5. The calculation core and visuals work; inch units and more joint types are still to come (see the roadmap).
 
 A browser-based tool for engineers, makers, designers and students to **size and check bolted joints**. Pick the joint type, the bolt, the stack of clamped parts, the friction and the tightening method, and the loads. It returns the **tightening torque** and runs the checks of the **VDI 2230 Part 1** method, showing every formula with your numbers.
 
@@ -95,11 +95,11 @@ The tests check the stress areas against ISO 898-1, the permissible preload agai
 
 ## Roadmap
 
-- Translations (DE, NL, TR, ES) and inch units / UNC-UNF threads, like the other ehcrea tools
+- Spanish pages and inch units / UNC-UNF threads, like the other ehcrea tools
 - Contact between flange and base outside the bolts (the plate model keeps every joint closed); T-stub effective lengths for end bolts and stiffened flanges (EN 1993-1-8 Tables 6.4–6.6: the tool uses l<sub>eff</sub> = w)
 - Per-layer cone model, countersunk and flange heads, reduced-shank (waisted) bolts
 - Heat-set and press-in inserts for plastics and 3D prints, self-tapping screws in plastics
-- PDF report, unit converter, SEO language pages and social image
+- PDF report, unit converter and social image
 
 ## References
 

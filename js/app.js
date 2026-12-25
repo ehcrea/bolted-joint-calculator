@@ -473,6 +473,7 @@
     return s;
   }
   function update(focusEl) {
+    copyFriction();                          // an example or a restored design may carry other values
     syncForm(!!(focusEl && focusEl.dataset && focusEl.dataset.p));
     let r;
     try { r = C.calculate(calcInput()); } catch (e) { console.error(e); r = { valid: false, issues: [{ level: 'error', text: 'Calculation error: ' + e.message }] }; }
@@ -1087,7 +1088,6 @@
   }
 
   setup();
-  if (state.friction !== 'custom') copyFriction();
   update();
 })();
 

@@ -666,6 +666,15 @@ for (const p of P.PRESETS) {
   ok(r.status !== 'error', 'preset has no errors: ' + p.id + ' ' + r.issues.filter(i => i.level === 'error').map(i => i.text).join(' | '));
 }
 
+// ---- custom bolt positions: nothing readable entered yet gives a clear message ----
+for (const [pts, bad] of [['', 0], ['abc', 1], [undefined, 0]]) {
+  for (const flex of [false, true]) {
+    const r = C.calculate(stateFrom({ patOn: true, patType: 'custom', patPts: pts, patFlex: flex }));
+    ok(!r.valid && r.issues.some(i => i.level === 'error' && /at least two bolts/.test(i.text)), 'empty custom pattern asks for bolts: ' + pts);
+    ok(r.issues.filter(i => /could not be read/.test(i.text)).length === bad, 'unreadable line is named: ' + pts);
+  }
+}
+
 // ---- every thread and joint type computes ----
 for (const t of D.threadList()) {
   for (const joint of ['nut', 'tapped', 'helicoil', 'insert']) {

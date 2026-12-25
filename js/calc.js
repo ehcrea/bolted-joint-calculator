@@ -624,12 +624,19 @@
   }
 
   // ---------------- main ----------------
+  const BAD_POINTS = bad => 'Custom bolt positions: line ' + bad.join(', ') + ' could not be read and is ignored. Enter x, y in mm, one bolt per line, optionally followed by a size and a property class such as M6, 12.9.';
   function calculate(inp) {
     const issues = [];
     const add = (level, text) => issues.push({ level, text });
     // Bolt pattern: the most loaded bolt (envelope of max tension and max shear) is checked as the single bolt.
     let pat = null;
     if (inp.patOn) {
+      const pts0 = patternBolts(inp);
+      if (!pts0.length) {                    // custom positions with no readable line yet
+        if (pts0.bad.length) add('warn', BAD_POINTS(pts0.bad));
+        add('error', 'The bolt pattern needs at least two bolts: enter one bolt per line as x, y (mm).');
+        return { valid: false, issues };
+      }
       let stiff = null;
       const wantFlex = !!inp.patFlex;
       if (wantFlex && inp.patMethod !== 'heel') {
@@ -708,7 +715,7 @@
       }
       inp = Object.assign({}, inp, { FAmax: pat.FAmax / 1000, FAmin: pat.ratio * pat.FAmax / 1000, FQ: pat.FQmax / 1000 });
       if (pat.n < 2) add('error', 'The bolt pattern needs at least two bolts' + (pat.custom ? ': enter one bolt per line as x, y (mm).' : '.'));
-      if (pat.bad && pat.bad.length) add('warn', 'Custom bolt positions: line ' + pat.bad.join(', ') + ' could not be read and is ignored. Enter x, y in mm, one bolt per line, optionally followed by a size and a property class such as M6, 12.9.');
+      if (pat.bad && pat.bad.length) add('warn', BAD_POINTS(pat.bad));
       if (pat.method === 'centroid' && pat.unresisted > 1e-6 * (Math.abs(pat.Mx) + Math.abs(pat.My) + 1)) add('warn', 'Bolt pattern: all bolts lie on one line, so the moment about that line (' + fmtN(pat.unresisted / 1000, 1) + ' N·m) cannot be carried by bolt tension in the centroid model. It must be taken by contact at the flange edge: use the heel model or add bolts off the line.');
       if (!pat.sameBolt && pat.FQmax > 0 && pat.FAmax > 0) add('info', 'Bolt pattern: the highest tension (bolt ' + pat.critA.i + ') and the highest shear (bolt ' + pat.critQ.i + ') are on different bolts. Both maxima are applied to one bolt, which is conservative.');
       if (pat.method === 'centroid' && pat.compression && pat.Mb > 0) add('info', 'Bolt pattern: bending is taken about the bolt-group centroid, which assumes the joint stays closed (check that the residual clamp load stays positive). For a joint that may open, or for ultimate loads, use the heel model.');
