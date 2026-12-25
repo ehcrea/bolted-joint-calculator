@@ -674,5 +674,22 @@ for (const t of D.threadList()) {
   }
 }
 
+// ---- language pages: up to date, and the same texts and numbers in every language.
+{
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  const run = require('child_process').spawnSync(process.execPath, [path.join(root, 'tools/build-pages.js'), '--check']);
+  ok(run.status === 0, 'language pages are up to date (node tools/build-pages.js)');
+  const dict = {};
+  for (const l of ['de', 'nl', 'tr']) {
+    const w = {};
+    new Function('window', fs.readFileSync(path.join(root, 'js/i18n', l + '.js'), 'utf8'))(w);
+    dict[l] = w.I18N_DICT;
+    const bad = [...Object.entries(w.I18N_DICT), ...w.I18N_PATTERNS].filter(([k, t]) => [...t.matchAll(/\{(\d+)\}/g)].some((m) => +m[1] >= k.split('#').length - 1));
+    ok(!bad.length, `${l}: every number in a translation exists in the English text ${bad.length ? bad[0][0] : ''}`);
+  }
+  const keys = (l) => Object.keys(dict[l]).sort().join('\n');
+  ok(keys('de') === keys('nl') && keys('de') === keys('tr'), 'the three languages have the same texts');
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

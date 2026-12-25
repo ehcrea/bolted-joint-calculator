@@ -10,10 +10,11 @@
  *   the cache.
  */
 'use strict';
-const CACHE = "bolted-joint-calculator-a53eef419bc8";
+const CACHE = "bolted-joint-calculator-04031d44fdd1";
 const PREFIX = "bolted-joint-calculator-";
 const FILES = [
   "css/style.css",
+  "de/",
   "icons/app-icon-180.png",
   "icons/app-icon-192.png",
   "icons/app-icon-512.png",
@@ -28,8 +29,14 @@ const FILES = [
   "js/data.js",
   "js/drawing.js",
   "js/guide.js",
+  "js/i18n/de.js",
+  "js/i18n/nl.js",
+  "js/i18n/tr.js",
+  "js/i18n.js",
   "js/presets.js",
-  "manifest.webmanifest"
+  "manifest.webmanifest",
+  "nl/",
+  "tr/"
 ];
 const EXTERNAL = [];
 const FONT_CSS = [];

@@ -115,6 +115,18 @@ The tests check the stress areas against ISO 898-1, the permissible preload agai
 
 This project is not affiliated with or endorsed by VDI, NASA or any fastener manufacturer. Heli-Coil is a trademark of its owner and is used here only to name the insert type.
 
+## Languages
+
+English is at the root; German, Dutch and Turkish are at `de/`, `nl/` and `tr/`. The app itself is written in English only. On a language page `js/i18n.js` translates every text as it reaches the page, using `js/i18n/<lang>.js`:
+
+- `I18N_DICT`: the English text as key, with each number written as `#`; `{0}`, `{1}`, … put the numbers back in the translation.
+- `I18N_PATTERNS`: texts built from other texts, such as `Head on {A}`; each part is looked up on its own.
+- `I18N_WORDS`: single words inside a pattern (not used here).
+
+A text without an entry stays in English, so new texts need an entry in all three files. To list what is missing, set `window.I18N_MISSING = (key) => console.log(key)` before the scripts load.
+
+`de/`, `nl/`, `tr/` and `sitemap.xml` are generated: after changing `index.html` or `tools/pages.config.js` (titles and descriptions), run `node tools/build-pages.js`, then `node tools/build-sw.js`. The tests fail if they are out of date.
+
 ## Install as an app and use it offline
 
 The calculator is a Progressive Web App: after the first visit it works without an internet connection, in light and dark mode.

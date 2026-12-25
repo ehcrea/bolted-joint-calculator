@@ -705,3 +705,7 @@ svg .an-ring { fill: none; stroke: var(--hot); stroke-width: 2.5; } svg .an-mark
 svg .sketch-state.warn { fill: var(--warn); }
 #lesson-watch { margin-top: 8px; }
 @media (max-width: 640px) { .an-tabs .btn { min-height: 36px; } #an-text { min-height: 7.4em; } }
+
+/* Longer labels on the language pages */
+html:not([lang="en"]) .seg-wide button { flex: 1 1 auto; height: auto; min-height: 26px; white-space: normal; line-height: 1.25; overflow: visible; }
+html:not([lang="en"]) .btn:not(.btn-icon) { height: auto; min-height: 32px; }
