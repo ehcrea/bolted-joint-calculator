@@ -1213,9 +1213,9 @@
   else start();
 })();
 
-// Google Analytics 4 (one property and stream for all ehcrea calculators on ehcrea.github.io)
+// Google Analytics 4 (one property and stream for all ehcrea calculators on tools.ehcrea.com)
 // plus a short "Privacy" section on the About page with an off switch. Texts in EN/DE/NL/TR/ES.
-// - Loads only on ehcrea.github.io, and never when the browser sends Do Not Track / Global
+// - Loads only on tools.ehcrea.com, and never when the browser sends Do Not Track / Global
 //   Privacy Control or the visitor turned analytics off (localStorage "ehcrea.analytics" = "off").
 // - Only origin + path is reported: ?query and #hash can hold saved inputs and share links.
 // - Offline the gtag request simply fails; the service worker does not handle it.
@@ -1244,7 +1244,7 @@
     window.gtag('event', 'page_view', { page_location: url(), page_title: document.title });
   }
   function load() {
-    if (loaded || location.hostname !== 'ehcrea.github.io' || stored() === 'off' || browserOptOut()) return;
+    if (loaded || location.hostname !== 'tools.ehcrea.com' || stored() === 'off' || browserOptOut()) return;
     loaded = true;
     window['ga-disable-' + ID] = false;
     window.dataLayer = window.dataLayer || [];
