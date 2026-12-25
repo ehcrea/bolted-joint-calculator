@@ -1,6 +1,6 @@
 # Bolted Joint Calculator
 
-**Live:** https://ehcrea.github.io/bolted-joint-calculator/
+**Live:** https://tools.ehcrea.com/bolted-joint-calculator/
 
 **Status:** v0.5. The calculation core and visuals work; translations, inch units and more joint types are still to come (see the roadmap).
 
