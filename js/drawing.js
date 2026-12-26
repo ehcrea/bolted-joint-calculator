@@ -435,7 +435,7 @@
       prof2.push([xs, g.D1 / 2], [xs + (P / 4) * sc, g.D1 / 2], [xs + (P / 4 + fwN) * sc, g.d / 2], [xs + (P / 4 + fwN + P / 8) * sc, g.d / 2]);
     }
     o.push(`<path d="M${x0} ${yTop} L${prof2.map(p => clip(p[0]) + ' ' + r1(Yr(p[1]))).join(' L')} L${r1(xEnd)} ${yTop}Z" class="nut-prof"/>`);
-    o.push(`<text x="${x0 + 6}" y="${yTop + 14}" class="lbl">nut</text><text x="${x0 + 6}" y="${yBot - 6}" class="lbl">bolt</text>`);
+    o.push(`<text x="${x0 + 6}" y="${yTop + 14}" class="lbl">nut</text><text x="${x0 + 6}" y="${yBot - 6}" class="lbl" style="fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3;stroke-linejoin:round">bolt</text>`);
     // pitch dimension
     const xp1 = x0 + (root + fw + crest / 2) * sc, xp2 = xp1 + P * sc, yp = Yr(g.d / 2) - 10;
     o.push(`<line x1="${r1(xp1)}" y1="${r1(yp)}" x2="${r1(xp2)}" y2="${r1(yp)}" class="dim" marker-start="url(#${id}-arr)" marker-end="url(#${id}-arr)"/><text x="${r1((xp1 + xp2) / 2)}" y="${r1(yp - 4)}" class="dim-text" text-anchor="middle">P</text>`);
@@ -460,8 +460,8 @@
     o.push(`<circle cx="${cx}" cy="${cy}" r="${r1(R)}" class="c-nom"/>`);
     o.push(`<circle cx="${cx}" cy="${cy}" r="${r1(g.ds / 2 * s2)}" class="c-as"/>`);
     o.push(`<circle cx="${cx}" cy="${cy}" r="${r1(g.d3 / 2 * s2)}" class="c-d3"/>`);
-    o.push(`<text x="${cx}" y="${cy - 6}" class="lbl" text-anchor="middle">A<tspan baseline-shift="sub" font-size="9">S</tspan> = ${f(g.As, 1)} mm²</text>`);
-    o.push(`<text x="${cx}" y="${cy + 10}" class="dim-text" text-anchor="middle">A<tspan baseline-shift="sub" font-size="9">d3</tspan> = ${f(g.Ad3, 1)} mm²</text>`);
+    o.push(`<text x="${cx}" y="${cy - 6}" class="lbl" style="fill:var(--text)" text-anchor="middle">A<tspan baseline-shift="sub" font-size="9">S</tspan> = ${f(g.As, 1)} mm²</text>`);
+    o.push(`<text x="${cx}" y="${cy + 10}" class="dim-text" style="fill:var(--text)" text-anchor="middle">A<tspan baseline-shift="sub" font-size="9">d3</tspan> = ${f(g.Ad3, 1)} mm²</text>`);
     o.push(`<text x="${cx}" y="${cy + R + 18}" class="dim-text" text-anchor="middle">A<tspan baseline-shift="sub" font-size="9">N</tspan> = ${f(g.AN, 1)} mm² (nominal)</text>`);
     o.push(`<text x="${cx}" y="16" class="lbl" text-anchor="middle">Section through the thread</text>`);
     o.push('</svg>');
