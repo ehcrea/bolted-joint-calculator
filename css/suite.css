@@ -90,3 +90,6 @@
 /* tools with a logo, a page menu and Overview / Report tabs in the bar */
 .rail .tools { align-items: center; }
 @media (max-width: 700px) { .rail .tools #about-open { display: none; } }
+
+/* Safari: long option texts must not widen the page */
+select { contain: paint; text-overflow: ellipsis; }

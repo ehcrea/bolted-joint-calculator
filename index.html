@@ -27,8 +27,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=46">
-  <link rel="stylesheet" href="css/suite.css?v=46">
+  <link rel="stylesheet" href="css/style.css?v=47">
+  <link rel="stylesheet" href="css/suite.css?v=47">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -67,8 +67,8 @@
   <main class="layout">
     <!-- ================= INPUTS ================= -->
     <form class="inputs" id="form" autocomplete="off" novalidate>
-      <fieldset>
-        <legend><span class="step">1</span>Joint type</legend>
+      <fieldset aria-labelledby="group-1">
+        <div class="fs-title" id="group-1"><span class="step">1</span>Joint type</div>
         <div class="layout-picker four" role="radiogroup" aria-label="Joint type" id="joint-picker">
           <button type="button" role="radio" data-joint="nut" aria-checked="true">
             <svg viewBox="0 0 60 40" aria-hidden="true"><path class="metal" d="M4 12H56M4 20H56M4 28H56"/><path d="M22 4H38V12M22 4V12M27 12V36M33 12V36M21 28H39V35H21Z"/></svg>
@@ -90,8 +90,8 @@
         <p class="hint" id="joint-hint"></p>
       </fieldset>
 
-      <fieldset>
-        <legend><span class="step">2</span>Bolt</legend>
+      <fieldset aria-labelledby="group-2">
+        <div class="fs-title" id="group-2"><span class="step">2</span>Bolt</div>
         <div class="grid2">
           <label>Thread
             <select data-key="thread" id="thread"></select>
@@ -130,8 +130,8 @@
         <p class="hint" id="bolt-hint"></p>
       </fieldset>
 
-      <fieldset>
-        <legend><span class="step">3</span>Clamped parts</legend>
+      <fieldset aria-labelledby="group-3">
+        <div class="fs-title" id="group-3"><span class="step">3</span>Clamped parts</div>
         <div id="plates" class="plates"></div>
         <button type="button" class="btn" id="add-plate">+ Add part</button>
         <div class="grid2">
@@ -168,8 +168,8 @@
         <p class="hint" id="parts-hint"></p>
       </fieldset>
 
-      <fieldset>
-        <legend><span class="step">4</span>Friction &amp; tightening</legend>
+      <fieldset aria-labelledby="group-4">
+        <div class="fs-title" id="group-4"><span class="step">4</span>Friction &amp; tightening</div>
         <label><span class="lt">Surface &amp; lubrication <span class="tip" tabindex="0" title="Sets the scatter range of the thread friction μG and the head friction μK (VDI 2230 table A5 and ISO 16047 coating specifications).">ⓘ</span></span>
           <select data-key="friction" id="friction"></select>
         </label>
@@ -196,8 +196,8 @@
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend><span class="step">5</span>Loads per bolt</legend>
+      <fieldset aria-labelledby="group-5">
+        <div class="fs-title" id="group-5"><span class="step">5</span>Loads per bolt</div>
         <p class="hint" data-show="pat">Axial and transverse loads come from the bolt pattern (section 6): the most loaded bolt is checked.</p>
         <div class="grid2">
           <label data-show="no-pat"><span class="lt">Axial load F<sub>A,max</sub> <span class="tip" tabindex="0" title="Maximum working load along the bolt axis, per bolt, pulling the joint apart.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FAmax"></label>
@@ -238,8 +238,8 @@
         <datalist id="muT-list"></datalist>
       </fieldset>
 
-      <fieldset>
-        <legend><span class="step">6</span>Bolt pattern</legend>
+      <fieldset aria-labelledby="group-6">
+        <div class="fs-title" id="group-6"><span class="step">6</span>Bolt pattern</div>
         <label class="check"><input type="checkbox" data-key="patOn"> Loads act on a bolt pattern <span class="tip" tabindex="0" title="Enter the forces and moments on the whole flange. A rigid-flange (bolt group) model gives the tension and shear on each bolt; the most loaded bolt is then checked with VDI 2230 (and NASA-STD-5020 if ticked).">ⓘ</span></label>
         <div data-show="pat">
           <div class="grid2">
@@ -305,8 +305,8 @@
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend><span class="step">7</span>Aerospace check</legend>
+      <fieldset aria-labelledby="group-7">
+        <div class="fs-title" id="group-7"><span class="step">7</span>Aerospace check</div>
         <label class="check"><input type="checkbox" data-key="nasa"> Also check to NASA-STD-5020 <span class="tip" tabindex="0" title="Spaceflight method for threaded fasteners: preload range from the torque range and a preload uncertainty Γ, factors of safety on the limit loads, and margins of safety MS = allowable / (factored load) − 1 ≥ 0. Uses the same joint stiffness, load factor and temperature change as the VDI 2230 calculation.">ⓘ</span></label>
         <div class="grid2" data-show="nasa">
           <label><span class="lt">Preload uncertainty Γ <span class="tip" tabindex="0" title="Scatter of the preload for torque-controlled tightening. Leave blank for the usual default: ±25 % lubricated, ±35 % dry (also used for thread-lockers and custom friction). Use a smaller value from torque–tension tests or when the preload is measured.">ⓘ</span></span> <span class="u">(blank = auto)</span><input type="number" step="0.01" min="0" max="0.9" data-key="nGamma" placeholder="auto"></label>
@@ -776,13 +776,13 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="js/data.js?v=46"></script>
-  <script src="js/calc.js?v=46"></script>
-  <script src="js/presets.js?v=46"></script>
-  <script src="js/guide.js?v=46"></script>
-  <script src="js/drawing.js?v=46"></script>
-  <script src="js/anim.js?v=46"></script>
-  <script src="js/app.js?v=46"></script>
+  <script src="js/data.js?v=47"></script>
+  <script src="js/calc.js?v=47"></script>
+  <script src="js/presets.js?v=47"></script>
+  <script src="js/guide.js?v=47"></script>
+  <script src="js/drawing.js?v=47"></script>
+  <script src="js/anim.js?v=47"></script>
+  <script src="js/app.js?v=47"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -795,6 +795,6 @@
       });
     })();
   </script>
-<script src="js/suite.js?v=46" data-tool="bolt"></script>
+<script src="js/suite.js?v=47" data-tool="bolt"></script>
 </body>
 </html>
