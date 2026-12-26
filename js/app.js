@@ -145,7 +145,7 @@
     $$('[data-load-preset]').forEach(btn => btn.addEventListener('click', () => loadPreset(btn.dataset.loadPreset, btn.closest('dialog'))));
     $('#help-open').addEventListener('click', renderPcbHelp);
     const dlg = (btn, id) => $(btn).addEventListener('click', e => { e.preventDefault(); $(id).showModal(); });
-    dlg('#about-open', '#about'); dlg('#about-link', '#about'); dlg('#help-open', '#help'); dlg('#examples-open', '#examples');
+    dlg('#about-open', '#about'); dlg('#about-link', '#about'); dlg('#help-open', '#help'); dlg('#examples-open', '#examples'); dlg('#examples-all', '#examples');
     $$('#help a[href^="#help-"]').forEach(l => l.addEventListener('click', e => {
       e.preventDefault();
       const target = $(l.getAttribute('href'));
@@ -220,7 +220,14 @@
     $('#lesson').hidden = false;
     $('#lesson').scrollIntoView({ block: 'center' });
   }
+  // six common joints on the page itself; the dialog has them all
+  const STRIP = ['flange', 'al-tapped', 'fatigue', 'm3-pcb-housing', 'pat-bracket', 'pry-tstub'];
   function setupExamples() {
+    $('#ex-strip').innerHTML = STRIP.map(id => {
+      const p = PR.PRESETS.find(x => x.id === id), s = Object.assign(clone(PR.DEFAULT), clone(p.s));
+      return `<button type="button" data-id="${id}">${DR.thumb(s, D)}<span>${p.label}</span></button>`;
+    }).join('');
+    $('#ex-strip').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) loadPreset(b.dataset.id); });
     const card = id => {
       const p = PR.PRESETS.find(x => x.id === id), s = Object.assign(clone(PR.DEFAULT), clone(p.s));
       return `<button type="button" class="ex-card" data-id="${id}">${DR.thumb(s, D)}<span class="ex-name">${p.label}</span><span class="ex-look">${G.LOOK[id] || ''}</span></button>`;

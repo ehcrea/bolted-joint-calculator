@@ -3,6 +3,8 @@ window.I18N_DICT = {
  "Bolted Joint Calculator: preload, tightening torque and VDI # checks": "Schraubenverbindungs-Rechner: Vorspannkraft, Anziehdrehmoment und Nachweise nach VDI {0}",
  "Bolted Joint Calculator": "Schraubenverbindungs-Rechner",
  "Preload, torque & strength · VDI # method · v#": "Vorspannkraft, Drehmoment & Festigkeit · Verfahren nach VDI {0} · v{1}",
+ "Start from an example": "Mit einem Beispiel starten",
+ "All examples": "Alle Beispiele",
  "Examples": "Beispiele",
  "Copy a link containing this design": "Link mit dieser Auslegung kopieren",
  "Copy link": "Link kopieren",

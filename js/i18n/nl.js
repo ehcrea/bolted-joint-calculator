@@ -3,6 +3,8 @@ window.I18N_DICT = {
  "Bolted Joint Calculator: preload, tightening torque and VDI # checks": "Boutverbindingcalculator: voorspankracht, aanhaalmoment en controles volgens VDI {0}",
  "Bolted Joint Calculator": "Boutverbindingcalculator",
  "Preload, torque & strength · VDI # method · v#": "Voorspankracht, moment & sterkte · methode VDI {0} · v{1}",
+ "Start from an example": "Begin met een voorbeeld",
+ "All examples": "Alle voorbeelden",
  "Examples": "Voorbeelden",
  "Copy a link containing this design": "Link met dit ontwerp kopiëren",
  "Copy link": "Link kopiëren",

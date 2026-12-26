@@ -1,0 +1,92 @@
+/* Shared by all ehcrea engineering tools; keep this file identical in every repository.
+   Loaded after the tool's own stylesheet: one look for the top bar, footer, help and "what to check next". */
+:root {
+  --su-panel: var(--surface, var(--panel));
+  --su-ink: var(--text, var(--ink, var(--fg)));
+  --su-dim: var(--text-2, var(--muted, var(--mute)));
+  --su-line: var(--border, var(--line));
+  --su-field: var(--border-strong, var(--line-strong, var(--field-border, var(--line2))));
+  --su-soft: var(--surface-2, var(--panel2, var(--accent-soft)));
+}
+
+/* top bar controls: same height, corners and text size everywhere */
+:is(.topbar, .top) .toolbar { gap: 6px; align-items: center; }
+:is(.topbar, .top) .toolbar :is(.btn, select), .rail .tools :is(.btn, select) {
+  box-sizing: border-box; height: 34px; min-height: 34px; padding: 0 11px; border: 1px solid var(--su-field); border-radius: 8px;
+  font-size: 13px; font-weight: 500; line-height: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap; align-self: center;
+}
+:is(.topbar, .top) .toolbar select, .rail .tools select { display: inline-block; padding: 0 6px 0 9px; background: var(--su-panel); color: var(--su-ink); cursor: pointer; }
+:is(.topbar, .top) .toolbar :is(#theme, #btnTheme), .rail .tools #theme { width: 34px; padding: 0; flex: none; }
+:is(.topbar, .top) .toolbar .btn:not(.btn-primary, .primary) { background: var(--su-panel); color: var(--su-ink); }
+:is(.topbar, .top) .toolbar .btn:not(.btn-primary, .primary):hover, .rail .tools .btn:hover { background: var(--su-soft); }
+:is(.topbar, .top) .toolbar label:not(.sr) { margin: 0; display: inline-flex; }
+:is(.topbar, .top) .toolbar :is(.seg, .tabs) { display: inline-flex; box-sizing: border-box; height: 34px; padding: 2px; border: 1px solid var(--su-field); border-radius: 8px; background: var(--su-soft); overflow: visible; }
+:is(.topbar, .top) .toolbar :is(.seg, .tabs) button { height: 100%; padding: 0 11px; border: 0; border-radius: 6px; background: none; color: var(--su-dim); font: 500 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+:is(.topbar, .top) .toolbar :is(.seg, .tabs) button:is([aria-checked="true"], [aria-pressed="true"]) { background: var(--su-panel); color: var(--su-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .16); }
+.suite-menu { display: none !important; }
+
+@media (max-width: 640px) {
+  :is(.topbar, .top) .suite-bar { display: flex; flex-wrap: wrap; width: 100%; }
+  :is(.topbar, .top) .suite-bar .suite-menu { display: inline-flex !important; width: 34px; padding: 0; margin-left: auto; order: 1; }
+  .suite-bar .suite-menu[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+  .suite-bar > [data-more] { display: none !important; order: 2; }
+  .suite-bar.open > [data-more] { display: inline-flex !important; }
+  .suite-bar > .tb-sep { display: none; }
+  :is(.topbar, .top) .brand { min-width: 0; }
+  :is(.topbar, .top) .brand > div { min-width: 0; }
+  :is(.topbar, .top) .brand p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .suite-bar > .preset { flex: 1 1 100%; }
+  .suite-bar > .preset select, .suite-bar > #example { width: 100%; max-width: 100%; flex: 1 1 100%; }
+  .suite-bar > .lang select, .suite-bar > #langSelect { max-width: 96px; }
+  :is(.topbar, .top) .suite-bar :is(.seg, .tabs) button { padding: 0 7px; }
+  :is(.topbar, .top) .toolbar .btn { padding: 0 10px; }
+}
+
+/* examples right under the top bar */
+.suite-ex { display: flex; align-items: center; gap: 14px; max-width: 1440px; margin: 0 auto; padding: 14px 20px 0; box-sizing: border-box; }
+.suite-ex h2 { flex: none; margin: 0; font-size: 14px; }
+.suite-ex-list { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+.suite-ex-list button { flex: none; display: flex; align-items: center; gap: 8px; max-width: 230px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--su-line); border-radius: 8px; background: var(--su-panel); color: var(--su-ink); font: 500 12.5px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: left; cursor: pointer; }
+.suite-ex-list button:hover { border-color: var(--accent); }
+.suite-ex-list svg { width: 56px; height: 36px; flex: none; }
+.suite-ex .btn { flex: none; }
+@media (max-width: 760px) { .suite-ex { flex-wrap: wrap; gap: 6px 12px; padding: 12px 16px 0; } .suite-ex-list { flex: 1 1 100%; order: 2; } .suite-ex .btn { margin-left: auto; } }
+@media print { .suite-ex { display: none; } }
+
+/* what to check next */
+.suite-next { max-width: 1440px; margin: 28px auto 0; padding: 0 20px; box-sizing: border-box; color: var(--su-ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.suite-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 10px; }
+.suite-head h2 { margin: 0; font: 600 16px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; text-transform: none; color: var(--su-ink); }
+.suite-head a { color: var(--accent); font-size: 13px; }
+.suite-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.suite-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--su-line); border-radius: 10px; background: var(--su-panel); color: inherit; text-decoration: none; transition: border-color .15s; }
+.suite-card:hover { border-color: var(--accent); }
+.suite-card:focus-visible, .suite-head a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.suite-card svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.suite-card b { display: block; font-weight: 600; text-wrap: pretty; overflow-wrap: anywhere; }
+.suite-card small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--su-dim); }
+@media (max-width: 760px) { .suite-next { padding: 0 16px; } .suite-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+
+/* footer */
+.site-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; padding: 20px 16px calc(28px + env(safe-area-inset-bottom, 0px)); color: var(--su-dim); font: 12px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.site-footer a { color: var(--su-ink); opacity: 1; text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer a[data-suite="tools"] { font-weight: 600; color: var(--accent); }
+
+/* help dialog of the tools that use SUITE_HELP */
+.suite-help { width: min(680px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto; box-sizing: border-box; padding: 22px 24px 18px; border: 1px solid var(--su-line); border-radius: 12px; background: var(--su-panel); color: var(--su-ink); box-shadow: 0 20px 60px rgba(0, 0, 0, .25); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.suite-help::backdrop { background: rgba(0, 0, 0, .4); }
+.suite-help-close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; min-height: 34px; padding: 0; display: inline-grid; place-items: center; }
+.suite-help h2 { margin: 0 40px 8px 0; font: 600 18px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; }
+.suite-help h3 { margin: 16px 0 6px; font: 600 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; }
+.suite-help p { margin: 0 0 10px; }
+.suite-help :is(ol, ul) { margin: 0 0 10px; padding-left: 20px; }
+.suite-help li { margin-bottom: 4px; }
+.suite-help a { color: var(--accent); }
+.suite-help .suite-go { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+
+@media print { .suite-next, .suite-help { display: none !important; } }
+
+/* tools with a logo, a page menu and Overview / Report tabs in the bar */
+.rail .tools { align-items: center; }
+@media (max-width: 700px) { .rail .tools #about-open { display: none; } }

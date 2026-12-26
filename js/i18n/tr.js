@@ -3,6 +3,8 @@ window.I18N_DICT = {
  "Bolted Joint Calculator: preload, tightening torque and VDI # checks": "Cıvata Bağlantısı Hesaplayıcı: ön yük, sıkma torku ve VDI {0} kontrolleri",
  "Bolted Joint Calculator": "Cıvata Bağlantısı Hesaplayıcı",
  "Preload, torque & strength · VDI # method · v#": "Ön yük, tork ve dayanım · VDI {0} yöntemi · v{1}",
+ "Start from an example": "Bir örnekle başlayın",
+ "All examples": "Tüm örnekler",
  "Examples": "Örnekler",
  "Copy a link containing this design": "Bu tasarımı içeren bağlantıyı kopyala",
  "Copy link": "Bağlantıyı kopyala",

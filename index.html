@@ -27,7 +27,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=44">
+  <link rel="stylesheet" href="css/style.css?v=45">
+  <link rel="stylesheet" href="css/suite.css?v=45">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -43,19 +44,25 @@
     </div>
     <div class="toolbar">
       <button type="button" class="btn btn-primary" id="examples-open">Examples</button>
-      <button type="button" class="btn" id="share" title="Copy a link containing this design">Copy link</button>
-      <button type="button" class="btn" id="print" title="Print this page">Print</button>
+      <button data-more type="button" class="btn" id="share" title="Copy a link containing this design">Copy link</button>
+      <button data-more type="button" class="btn" id="print" title="Print this page">Print</button>
       <button type="button" class="btn" id="help-open" title="How to use this calculator">Help</button>
-      <button type="button" class="btn" id="about-open" title="About this calculator">About</button>
+      <button data-more type="button" class="btn" id="about-open" title="About this calculator">About</button>
       <label class="lang">
         <span class="sr-only">Language</span>
         <select id="lang" aria-label="Language"><option value="en" lang="en" translate="no" selected>English</option><option value="de" lang="de" translate="no">Deutsch</option><option value="nl" lang="nl" translate="no">Nederlands</option><option value="tr" lang="tr" translate="no">Türkçe</option></select>
       </label>
-      <button type="button" class="btn btn-icon" id="theme" title="Toggle light/dark theme" aria-label="Toggle theme">
+      <button data-more type="button" class="btn btn-icon" id="theme" title="Toggle light/dark theme" aria-label="Toggle theme">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"></path></svg>
       </button>
     </div>
   </header>
+
+  <section class="suite-ex" aria-labelledby="ex-title">
+    <h2 id="ex-title">Start from an example</h2>
+    <div class="suite-ex-list" id="ex-strip"></div>
+    <button type="button" class="btn" id="examples-all">All examples</button>
+  </section>
 
   <main class="layout">
     <!-- ================= INPUTS ================= -->
@@ -504,10 +511,11 @@
 
   <footer class="site-footer">
     <span>© 2026 E. Tozlu</span>
+    <a href="https://tools.ehcrea.com/" data-suite="tools">More engineering tools</a>
     <a href="https://ehcrea.com" target="_blank" rel="noopener">ehcrea.com</a>
-    <a href="https://tools.ehcrea.com" target="_blank" rel="noopener">More engineering tools</a>
-    <a href="https://github.com/ehcrea/bolted-joint-calculator/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
-    <a href="#about" id="about-link">About</a>
+    <a href="https://github.com/ehcrea/bolted-joint-calculator/blob/main/LICENSE" target="_blank" rel="noopener" data-suite="license">MIT License</a>
+    <a href="#help" data-suite="help">Help</a>
+    <a href="#about" id="about-link" data-suite="about">About</a>
   </footer>
 
   <dialog class="about" id="about" aria-labelledby="about-title">
@@ -768,13 +776,13 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="js/data.js?v=44"></script>
-  <script src="js/calc.js?v=44"></script>
-  <script src="js/presets.js?v=44"></script>
-  <script src="js/guide.js?v=44"></script>
-  <script src="js/drawing.js?v=44"></script>
-  <script src="js/anim.js?v=44"></script>
-  <script src="js/app.js?v=44"></script>
+  <script src="js/data.js?v=45"></script>
+  <script src="js/calc.js?v=45"></script>
+  <script src="js/presets.js?v=45"></script>
+  <script src="js/guide.js?v=45"></script>
+  <script src="js/drawing.js?v=45"></script>
+  <script src="js/anim.js?v=45"></script>
+  <script src="js/app.js?v=45"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -787,5 +795,6 @@
       });
     })();
   </script>
+<script src="js/suite.js?v=45" data-tool="bolt"></script>
 </body>
 </html>
