@@ -1,7 +1,7 @@
 /* Bolted Joint Calculator: user interface. */
 (function () {
   'use strict';
-  const D = window.BJ_DATA, C = window.BJ_CALC, DR = window.BJ_DRAW, PR = window.BJ_PRESETS, G = window.BJ_GUIDE, AN = window.BJ_ANIM;
+  const D = window.BJ_DATA, C = window.BJ_CALC, DR = window.BJ_DRAW, PR = window.BJ_PRESETS, G = window.BJ_GUIDE, AN = window.BJ_ANIM, IN = window.BJ_INPUTS;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const f = (x, d) => C.fmtN(x, d);
@@ -129,6 +129,7 @@
     setupAnim();
     setupExplorer();
     setupChecks();
+    setupFieldLinks();
     setupQuickbar();
     $('#share').addEventListener('click', () => {
       const url = location.origin + location.pathname + encodeHash();
@@ -213,6 +214,7 @@
     const keepNasa = Object.fromEntries(Object.keys(PR.DEFAULT).filter(k => /^n[A-Z]|^nasa$/.test(k)).map(k => [k, state[k]]));
     state = Object.assign(clone(PR.DEFAULT), clone(p.s), keepNasa);
     if (dialog) dialog.close();
+    if (document.activeElement) document.activeElement.blur(); // the field in use would keep its old text
     anim.want = G.SCENE[id] || anim.want;
     update();
     $('#lesson-title').textContent = p.label;
@@ -482,26 +484,65 @@
   function update(focusEl) {
     copyFriction();                          // an example or a restored design may carry other values
     syncForm(!!(focusEl && focusEl.dataset && focusEl.dataset.p));
+    // wrong values stop here: the engine would quietly replace them with its own
+    const wrong = IN.errors(state, $$('input[data-key]', $('#form')).filter(el => el.validity.badInput).map(el => el.dataset.key));
+    markFields(wrong);
     let r;
-    try { r = C.calculate(calcInput()); } catch (e) { console.error(e); r = { valid: false, issues: [{ level: 'error', text: 'Calculation error: ' + e.message }] }; }
+    if (wrong.length) r = { valid: false, issues: [], fields: wrong };
+    else try { r = C.calculate(calcInput()); } catch (e) { console.error(e); r = { valid: false, issues: [{ level: 'error', text: 'Calculation error: ' + e.message }] }; }
+    if (r.valid) {
+      const w = IN.warnings(state, r);
+      w.forEach(text => r.issues.push({ level: 'warn', text }));
+      if (w.length && r.status === 'ok') r.status = 'warn';
+    }
     lastResult = r;
     render(r);
     save();
     if (location.hash) history.replaceState(null, '', location.pathname);
   }
+  // ---------------- wrong inputs: mark the field and say why ----------------
+  const fieldOf = key => (key.startsWith('plate-') ? $('.plate-row[data-i="' + key.slice(6) + '"] [data-p="t"]') : $('[data-key="' + key + '"]', $('#form')));
+  function markFields(list) {
+    $$('.field-err', $('#form')).forEach(e => e.remove());
+    $$('input.bad', $('#form')).forEach(el => { el.classList.remove('bad'); el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); });
+    for (const { key, text } of list) {
+      const el = fieldOf(key), msg = document.createElement('span');
+      msg.className = 'field-err'; msg.id = 'err-' + key; msg.textContent = text;
+      el.classList.add('bad'); el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', msg.id);
+      (el.closest('.plate-row') || el.closest('label')).appendChild(msg);
+    }
+  }
+  // the field's own label, without the hint, the unit and the message
+  function fieldName(key) {
+    const el = fieldOf(key), l = el.closest('label').cloneNode(true);
+    $$('.tip, .u, .field-err, input, [hidden]', l).forEach(x => x.remove());
+    return l.innerHTML.replace(/<\/?span[^>]*>/g, '').trim();
+  }
+  function setupFieldLinks() {
+    $('#issues').addEventListener('click', e => {
+      const b = e.target.closest('[data-field]');
+      if (!b) return;
+      const el = fieldOf(b.dataset.field);
+      el.scrollIntoView({ block: 'center' });
+      el.focus({ preventScroll: true });
+    });
+  }
+
   // ---------------- render ----------------
   function render(r) {
     const hero = $('#hero');
+    $('.results').classList.toggle('blocked', !r.valid);
     if (!r.valid) {
       $('#hero-value').textContent = '—';
       $('#hero-sub').textContent = '';
       $('#hero-side').innerHTML = '';
       setChip('error');
-      $('#verdict').innerHTML = '';
+      $('#verdict').innerHTML = '<b>No result: check the inputs.</b> See below what to correct.';
+      $('#verdict').className = 'verdict error';
       $('#explore-card').hidden = true;
       stopAnim(); $('#anim-card').hidden = true;
       $('#quickbar').innerHTML = '<span>Check the inputs</span><b>See why ↓</b>';
-      renderIssues(r.issues);
+      renderIssues(r.issues, r.fields);
       ['#section', '#diagram', '#thread-detail', '#friction-chart', '#torque-bar', '#steps', '#checks', '#strip', '#diag-metrics', '#thread-metrics'].forEach(s => { $(s).innerHTML = ''; });
       $('#nasa-card').hidden = true;
       $('#pat-card').hidden = true;
@@ -563,11 +604,11 @@
     chip.textContent = { ok: 'OK', warn: 'Check', error: 'Problem' }[status] || '';
     $('#hero-value').className = 'hero-value ' + (status === 'error' ? 'error' : '');
   }
-  function renderIssues(list) {
+  function renderIssues(list, fields) {
     const box = $('#issues');
-    box.hidden = !list.length;
+    box.hidden = !list.length && !(fields || []).length;
     const order = { error: 0, warn: 1, info: 2 };
-    box.innerHTML = list.slice().sort((a, b) => order[a.level] - order[b.level])
+    box.innerHTML = (fields || []).map(x => `<div class="issue error"><span class="tag">Error</span><span><button type="button" class="btn-link" data-field="${x.key}" translate="no">${fieldName(x.key)}</button> <span class="why">${x.text}</span></span></div>`).join('') + list.slice().sort((a, b) => order[a.level] - order[b.level])
       .map(i => `<div class="issue ${i.level}"><span class="tag">${{ error: 'Error', warn: 'Warning', info: 'Note' }[i.level]}</span><span>${i.text}</span></div>`).join('');
   }
   function metrics(items) {

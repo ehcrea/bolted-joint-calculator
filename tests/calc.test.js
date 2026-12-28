@@ -683,6 +683,38 @@ for (const t of D.threadList()) {
   }
 }
 
+// ---- wrong inputs never reach the calculation ----
+{
+  require('../js/inputs.js');
+  const IN = globalThis.BJ_INPUTS, keys = o => IN.errors(stateFrom(o)).map(e => e.key).join();
+  for (const p of [{ id: 'default', s: {} }, ...P.PRESETS]) ok(!IN.errors(stateFrom(p.s)).length && !IN.warnings(stateFrom(p.s), C.calculate(stateFrom(p.s))).length, 'example has valid inputs: ' + p.id + ' ' + JSON.stringify(IN.errors(stateFrom(p.s))));
+  const bad = {
+    FAmax: { FAmax: -8 }, FAmin: { FAmin: 12 }, nu: { nu: 9 }, muT: { muT: 0 }, SGreq: { SGreq: 0.5 }, dT: { dT: 2000 }, n: { n: 3 }, aA: { aA: 0.5 },
+    qF: { qF: 1.5 }, MA: { mode: 'torque', MA: 0 }, 'plate-1': { plates: [{ mat: 'S235', t: 12 }, { mat: 'S235', t: 0 }] }, dhCustom: { holeFit: 'custom', dhCustom: 9 },
+    engage: { joint: 'tapped', engage: '' }, insD: { joint: 'insert', insD: 8 }, muGmax: { friction: 'custom', muGmin: 0.2, muGmax: 0.1 }, muGmin: { friction: 'custom', muGmin: 0 },
+    pryB: { pryOn: true, pryB: -1 }, eccC: { eccOn: true, eccC: 0 }, patN: { patOn: true, patN: 1 }, patNx: { patOn: true, patType: 'rect', patNx: 1, patNy: 1 },
+    patKs: { patOn: true, patFlex: true, patBase: 'bed', patKs: 0 }, nTpvMax: { nasa: true, nTpvMin: 3, nTpvMax: 1 }, nFSu: { nasa: true, nFSu: 0.5 },
+  };
+  for (const [k, o] of Object.entries(bad)) ok(keys(o) === k, `wrong input is caught: ${k} (${keys(o)})`);
+  // a field that is not on the page cannot block the result
+  ok(keys({ FAmax: -8, patOn: true }) === '' && keys({ eccC: 0, pryB: 0, patN: 0, nFF: 0, MA: 0, insD: 0 }) === '', 'hidden fields are ignored');
+  // empty: an error where the engine would fill in its own value, otherwise 0 or automatic
+  ok(['nu', 'muT', 'qF', 'SGreq', 'n'].every(k => keys({ [k]: '' }) === k) && keys({ FAmax: '', FQ: '', FAmin: '', dT: '', DA: '', aA: '' }) === '', 'empty fields');
+  ok(IN.errors(stateFrom({ FAmax: '' }), ['FAmax'])[0].text === 'Enter a number.', 'unreadable text in a field is caught');
+  const warn = o => IN.warnings(stateFrom(o), C.calculate(stateFrom(o))).length;
+  ok(warn({ dT: 300 }) === 1 && warn({ dT: -100 }) === 1 && warn({ dT: 100 }) === 0 && warn({ shank: 60 }) === 1 && warn({ shank: 20 }) === 0, 'warnings for hot, cold and a shank that is too long');
+  // every number field of the form has a rule
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
+  const form = [...html.matchAll(/<input type="number"[^>]*data-key="(\w+)"/g)].map(m => m[1]), rules = IN.FIELDS.map(f => f[0]);
+  ok(form.length > 50 && form.sort().join() === rules.slice().sort().join(), 'every number field has a rule');
+  // every message is translated
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../js/i18n/de.js'), 'utf8'), w = {};
+  new Function('window', src)(w);
+  const texts = Object.values(bad).flatMap(o => IN.errors(stateFrom(o)).map(e => e.text)).concat(IN.warnings(stateFrom({ dT: 300, shank: 60 }), { lK: 28 }));
+  const lost = texts.filter(t => !(t.replace(/[-−]?\d+(\.\d+)?/g, '#') in w.I18N_DICT));
+  ok(!lost.length, 'input messages are translated: ' + lost[0]);
+}
+
 // ---- language pages: up to date, and the same texts and numbers in every language.
 {
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');

@@ -89,6 +89,7 @@ The tests check the stress areas against ISO 898-1, the permissible preload agai
 | `js/anim.js` | "Watch it" animations: scenes as functions of time, driven by the calculated forces |
 | `js/guide.js` | Plain-language check explanations (design checks table and Help) and the example gallery texts |
 | `js/drawing.js` | SVG cross-section, joint diagram, load explorer, example pictures, thread profile, friction chart, torque split |
+| `js/inputs.js` | Input check: no result is shown while a visible field holds a value that makes no sense |
 | `js/presets.js` | Default design and application examples |
 | `js/app.js` | User interface and calculation steps |
 | `css/style.css` | Styles (shared design system of the ehcrea engineering tools) |

@@ -84,7 +84,11 @@ select, input[type="number"] {
 }
 input[type="number"] { font-variant-numeric: tabular-nums; }
 select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-input:invalid, input.bad { border-color: var(--err); }
+input[type="number"].bad { border-color: var(--err); box-shadow: inset 0 0 0 1px var(--err); }
+.field-err { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--err); }
+.plate-row .field-err { grid-column: 2 / -1; margin-top: 0; }
+/* no result while an input is wrong: only the summary and the reasons stay */
+.results.blocked > :not(.lesson):not(.hero):not(.issues) { display: none; }
 .lang select { width: auto; }
 
 .btn {
