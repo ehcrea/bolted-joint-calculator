@@ -28,8 +28,8 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="../css/style.css?v=51">
-  <link rel="stylesheet" href="../css/suite.css?v=51">
+  <link rel="stylesheet" href="../css/style.css?v=52">
+  <link rel="stylesheet" href="../css/suite.css?v=52">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -378,7 +378,7 @@
       </div>
 
       <div class="card" id="anim-card">
-        <div class="card-head"><h2>Watch it: what happens in your joint</h2></div>
+        <div class="card-head"><h2>See what happens in your joint</h2></div>
         <p class="card-note">Pick a situation. The movements are exaggerated, but the forces are calculated for your joint at its lowest preload.</p>
         <div class="an-tabs" id="an-tabs" role="group" aria-label="Situation"></div>
         <div class="explore">
@@ -387,29 +387,17 @@
             <div class="ex-graph" id="an-graph"></div>
             <div class="ex-read" id="an-read"></div>
           </div>
-          <div class="an-controls">
+          <div class="an-controls" id="an-controls">
             <button type="button" class="btn primary" id="an-play">▶ Play</button>
             <input type="range" id="an-pos" min="0" max="1000" step="1" value="0" aria-label="Position in the animation">
           </div>
-        </div>
-        <p class="takeaway" id="an-text" role="status"></p>
-      </div>
-
-      <div class="card" id="explore-card">
-        <div class="card-head"><h2>Try it: what the bolt feels when the joint is pulled</h2><button type="button" class="btn btn-small" id="ex-reset">Back to your design</button></div>
-        <p class="card-note">Drag the sliders. This uses your joint, at the lowest preload after settling. The gap is exaggerated.</p>
-        <div class="explore">
-          <div class="ex-sketch" id="ex-sketch"></div>
-          <div class="ex-main">
-            <div class="ex-graph" id="ex-graph"></div>
-            <div class="ex-read" id="ex-read"></div>
-          </div>
-          <div class="ex-controls">
+          <div class="ex-controls" id="ex-controls" hidden>
             <label for="ex-pull">Outside pull <output id="ex-pull-out"></output><input type="range" id="ex-pull" min="0" max="1000" step="0.1"></label>
             <label for="ex-pre">Preload in the bolt <output id="ex-pre-out"></output><input type="range" id="ex-pre" min="0" max="100" step="1"></label>
+            <button type="button" class="btn btn-small" id="ex-reset">Back to your design</button>
           </div>
         </div>
-        <p class="takeaway" id="ex-text" role="status"></p>
+        <p class="takeaway" id="an-text" role="status"></p>
       </div>
 
       <div class="card" id="pat-card" hidden>
@@ -613,8 +601,7 @@
       <li><b>Messages</b> below it point out things the checks do not cover, such as a very short clamp length or galling.</li>
       <li><b>Design checks</b>: the bar shows how much of each limit is used. 100 % is the limit. Select a check to see what it means and how to improve it.</li>
       <li><b>Joint diagram</b>: the bolt stretches (blue) while the parts are squeezed (green). The green number is the clamping left under load. If it reaches zero, the joint opens.</li>
-      <li><b>Watch it</b>: short animations of your joint, such as tightening, a load that comes and goes, or slipping. Only the situations that apply to your inputs are offered. Press play, or drag the slider to go through it slowly.</li>
-      <li><b>Try it</b>: pull on the joint with a slider and see how little of the load the bolt feels, until the joint opens.</li>
+      <li><b>See what happens in your joint</b>: short animations, such as tightening, a load that comes and goes, or slipping. Only the situations that apply to your inputs are offered. Press play, or drag the slider to go through it slowly. With <b>Try it yourself</b> you pull on the joint and change its preload, and see when it opens.</li>
       <li><b>Calculation steps</b>: folded near the end of the results. Open it to see every formula with your numbers and check the result by hand.</li>
     </ol>
     <p>The tightening stress check shows 90 % on purpose: that is the target you chose, not a sign of trouble.</p>
@@ -799,17 +786,17 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="../js/i18n/tr.js?v=51"></script>
-  <script src="../js/i18n.js?v=51"></script>
-  <script src="../js/data.js?v=51"></script>
-  <script src="../js/calc.js?v=51"></script>
-  <script src="../js/presets.js?v=51"></script>
-  <script src="../js/guide.js?v=51"></script>
-  <script src="../js/drawing.js?v=51"></script>
-  <script src="../js/anim.js?v=51"></script>
-  <script src="../js/inputs.js?v=51"></script>
-  <script src="../js/validation.js?v=51"></script>
-  <script src="../js/app.js?v=51"></script>
+  <script src="../js/i18n/tr.js?v=52"></script>
+  <script src="../js/i18n.js?v=52"></script>
+  <script src="../js/data.js?v=52"></script>
+  <script src="../js/calc.js?v=52"></script>
+  <script src="../js/presets.js?v=52"></script>
+  <script src="../js/guide.js?v=52"></script>
+  <script src="../js/drawing.js?v=52"></script>
+  <script src="../js/anim.js?v=52"></script>
+  <script src="../js/inputs.js?v=52"></script>
+  <script src="../js/validation.js?v=52"></script>
+  <script src="../js/app.js?v=52"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -822,6 +809,6 @@
       });
     })();
   </script>
-<script src="../js/suite.js?v=51" data-tool="bolt"></script>
+<script src="../js/suite.js?v=52" data-tool="bolt"></script>
 </body>
 </html>

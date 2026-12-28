@@ -30,7 +30,7 @@ A browser-based tool for engineers, makers, designers and students to **size and
 
 - Cross-section of the joint with the **deformation cone** (angle φ, D<sub>A,Gr</sub>), each clamped part and washer, the engaged thread, the coil or insert, and the **bolt zones** used for the resilience
 - **Joint diagram** (force against elongation) with F<sub>M,max</sub>, F<sub>V,min</sub>, F<sub>SA</sub>, F<sub>PA</sub> and F<sub>KR</sub>
-- **Try it** sliders: pull on your own joint and change its preload, and see the bolt force, the clamping left and the moment the joint opens
+- **See what happens in your joint**: animations of the situations that apply (tightening, changing load, opening, slipping, prying, temperature, bolt patterns), and **Try it yourself** sliders to pull on the joint and change its preload
 - **Design checks** with a bar for the share of each limit used, and a plain-language explanation and remedy for every check
 - **ISO thread profile** with d, d<sub>2</sub>, d<sub>S</sub>, d<sub>3</sub> and the stress area A<sub>S</sub> compared with A<sub>d3</sub> and the nominal area
 - **Preload against friction** at the tightening torque, with the yield limit and the required preload

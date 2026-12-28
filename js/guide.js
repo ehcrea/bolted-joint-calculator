@@ -27,7 +27,7 @@
     ['Off-centre loads and prying', ['ecc-bracket', 'ecc-open', 'pry-angle', 'pry-tstub']],
   ];
   const LOOK = {
-    flange: 'The classic case. Move the pull slider and see how little of the load reaches the bolt.',
+    flange: 'The classic case. Watch how little of the load reaches the bolt, then choose “Try it yourself” and pull on the joint.',
     'al-tapped': 'A 12.9 screw in soft aluminium: compare the thread stripping check with the bolt breaking load.',
     fatigue: 'The load swings between 2 and 18 kN, yet the fatigue check passes easily. The load factor Φ shows why.',
     slip: 'No pull at all, only sideways load. Friction carries it, so preload is everything.',

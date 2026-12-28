@@ -10,7 +10,7 @@
  *   the cache.
  */
 'use strict';
-const CACHE = "bolted-joint-calculator-0bf7791cbc36";
+const CACHE = "bolted-joint-calculator-9ab47392a942";
 const PREFIX = "bolted-joint-calculator-";
 const FILES = [
   "css/style.css",

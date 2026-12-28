@@ -720,7 +720,7 @@ for (const t of D.threadList()) {
 // ---- page order: verdict, messages, checks; formulas folded ----
 {
   const h = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8'), at = x => h.indexOf(`id="${x}"`);
-  const order = ['hero', 'issues', 'checks-card', 'section', 'anim-card', 'explore-card', 'pat-card', 'steps-card'];
+  const order = ['hero', 'issues', 'checks-card', 'section', 'anim-card', 'pat-card', 'steps-card'];
   ok(order.every((x, i) => at(x) > 0 && (!i || at(x) > at(order[i - 1]))), 'results order: checks directly after the verdict and messages');
   ok(/<details class="[^"]*" id="steps-card">/.test(h), 'formulas start folded');
 }

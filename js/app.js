@@ -229,7 +229,7 @@
     state = Object.assign(clone(PR.DEFAULT), clone(p.s), keepNasa);
     if (dialog) dialog.close();
     if (document.activeElement) document.activeElement.blur(); // the field in use would keep its old text
-    anim.want = G.SCENE[id] || anim.want;
+    anim.want = anim.lesson = G.SCENE[id] || 'tighten';
     update();
     $('#lesson-title').textContent = p.label;
     $('#lesson-text').textContent = G.LOOK[p.id] || '';
@@ -265,22 +265,24 @@
     $('#lesson-close').addEventListener('click', () => { $('#lesson').hidden = true; });
   }
 
-  // ---------------- load explorer ----------------
+  // ---------------- one card: animations, and sliders to try it yourself ----------------
+  // both use the same sketch, graph, values and text; only the controls below them change
   let exMax = 1;
-  // ---------------- "Watch it": animation player ----------------
-  const anim = { list: [], cur: null, want: 'cycle', t: 0, raf: 0, last: 0 };
+  const TRY = { id: 'try', name: 'Try it yourself' };
+  const anim = { list: [], cur: null, want: 'cycle', lesson: 'cycle', t: 0, raf: 0, last: 0 };
   function setupAnim() {
     $('#an-tabs').addEventListener('click', e => { const b = e.target.closest('[data-scene]'); if (b) pickScene(b.dataset.scene, true); });
     $('#an-play').addEventListener('click', () => { if (anim.raf) stopAnim(); else playAnim(); });
     $('#an-pos').addEventListener('input', e => { stopAnim(); anim.t = +e.target.value / 1000; drawAnim(); });
-    $('#lesson-watch').addEventListener('click', () => { $('#anim-card').scrollIntoView({ block: 'start' }); pickScene(anim.want, true); });
+    $('#lesson-watch').addEventListener('click', () => { $('#anim-card').scrollIntoView({ block: 'start' }); pickScene(anim.lesson, true); });
   }
   function renderAnim(r) {
     stopAnim();
     anim.list = AN.scenes(r, state);
+    if (canTry(r)) { anim.list.push(TRY); resetTry(r); }
     $('#anim-card').hidden = !anim.list.length;
     if (!anim.list.length) return;
-    $('#an-tabs').innerHTML = anim.list.map(s => `<button type="button" class="btn btn-small" data-scene="${s.id}">${s.name}</button>`).join('');
+    $('#an-tabs').innerHTML = anim.list.map(s => `<button type="button" class="btn btn-small" data-scene="${s.id}"${s === TRY ? ' id="an-try"' : ''}>${s.name}</button>`).join('');
     pickScene(anim.want, false);
   }
   // a chosen scene plays at once, unless the visitor asked their system for less motion (Play still works)
@@ -289,6 +291,10 @@
     anim.cur = anim.list.find(s => s.id === id) || anim.list[0];
     if (play) anim.want = anim.cur.id;
     $$('#an-tabs [data-scene]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scene === anim.cur.id)));
+    const trying = anim.cur === TRY;
+    $('#an-controls').hidden = trying;
+    $('#ex-controls').hidden = !trying;
+    if (trying) { drawTry(lastResult); return; }
     anim.t = anim.cur.poster;
     if (play && !matchMedia('(prefers-reduced-motion: reduce)').matches) { anim.t = 0; playAnim(); } else drawAnim();
   }
@@ -319,29 +325,26 @@
   }
 
   function setupExplorer() {
-    ['#ex-pull', '#ex-pre'].forEach(s => $(s).addEventListener('input', () => drawExplorer(lastResult)));
-    $('#ex-reset').addEventListener('click', () => renderExplorer(lastResult));
+    ['#ex-pull', '#ex-pre'].forEach(s => $(s).addEventListener('input', () => drawTry(lastResult)));
+    $('#ex-reset').addEventListener('click', () => { resetTry(lastResult); drawTry(lastResult); });
   }
-  function renderExplorer(r) {
-    // the curve after one-sided opening has its own card; without any preload left there is nothing to show
-    const show = r.FVmin > 0 && !r.ecc && r.Phi < 1;
-    $('#explore-card').hidden = !show;
-    if (!show) return;
+  // the curve after one-sided opening has its own card; without any preload left there is nothing to try
+  const canTry = r => r.FVmin > 0 && !r.ecc && r.Phi < 1;
+  function resetTry(r) {
     const Fopen = r.FVmin / (1 - r.Phi);
     exMax = Math.max(1.35 * Fopen, 1.3 * r.FAmax);
     $('#ex-pull').value = Math.round((r.FAmax > 0 ? r.FAmax : 0.4 * Fopen) / exMax * 10000) / 10;
     $('#ex-pre').value = 100;
-    drawExplorer(r);
   }
-  function drawExplorer(r) {
+  function drawTry(r) {
     if (!r || !r.valid) return;
     const p = +$('#ex-pre').value / 100, F = +$('#ex-pull').value / 1000 * exMax;
     const st = DR.loadState(r, F, r.FVmin * p), kN = x => f(x / 1000) + ' kN';
-    $('#ex-sketch').innerHTML = DR.loadSketch(r, st, exMax);
-    $('#ex-graph').innerHTML = DR.loadGraph(r, st, exMax);
+    $('#an-sketch').innerHTML = DR.loadSketch(r, st, exMax);
+    $('#an-graph').innerHTML = DR.loadGraph(r, st, exMax);
     $('#ex-pull-out').textContent = kN(F);
     $('#ex-pre-out').textContent = kN(st.FV) + ' (' + f(p * 100, 0) + ' %)';
-    $('#ex-read').innerHTML = [['r-bolt', 'Force in the bolt', st.FS], ['r-clamp', 'Clamping left', st.FK], ['r-nopre', 'Bolt without preload', F]]
+    $('#an-read').innerHTML = [['r-bolt', 'Force in the bolt', st.FS], ['r-clamp', 'Clamping left', st.FK], ['r-nopre', 'Bolt without preload', F]]
       .map(([c, t, v]) => `<div class="${c}"><span>${t}</span><b>${kN(v)}</b></div>`).join('');
     const extra = st.FS - st.FV;
     let t;
@@ -350,7 +353,7 @@
     else if (!st.open) t = `The joint is pulled with <b>${kN(F)}</b>, but the bolt feels only <b>${kN(extra)}</b> more. The rest just eases the squeeze on the parts. That is why a tight joint survives changing loads.`;
     else t = 'The parts have separated, so the bolt now carries the whole pull. Any further load goes straight into it, and a load that comes and goes would soon cause fatigue.';
     if (st.FS > r.F02) t += ' <b class="status error">The bolt is past its yield point.</b>';
-    $('#ex-text').innerHTML = t;
+    $('#an-text').innerHTML = t;
   }
 
   // ---------------- checks: explanations ----------------
@@ -553,7 +556,6 @@
       setChip('error');
       $('#verdict').innerHTML = '<b>No result: check the inputs.</b> See below what to correct.';
       $('#verdict').className = 'verdict error';
-      $('#explore-card').hidden = true;
       stopAnim(); $('#anim-card').hidden = true;
       $('#quickbar').innerHTML = '<span>Check the inputs</span><b>See why ↓</b>';
       renderIssues(r.issues, r.fields);
@@ -581,7 +583,6 @@
     renderVerdict(r);
     renderIssues(r.issues);
     renderAnim(r);
-    renderExplorer(r);
 
     drawSection(r);
     $('#diagram').innerHTML = DR.jointDiagram(r);

@@ -643,7 +643,7 @@ svg .dot-bolt { fill: var(--s1); stroke: var(--surface); stroke-width: 1.5; } sv
   .ck-info .ck-vals { display: block; }
 }
 .hero .status-chip { position: absolute; }
-@media print { #explore-card, #anim-card, .lesson, .quickbar { display: none; } .ck-info { display: none; } }
+@media print { #anim-card, .lesson, .quickbar { display: none; } .ck-info { display: none; } }
 .card { scroll-margin-top: 72px; }
 [data-show] > .hint, [data-show] > label.check { margin: 10px 0; }
 #pat-view svg { max-width: 680px; }
@@ -725,3 +725,6 @@ html:not([lang="en"]) .btn:not(.btn-icon) { height: auto; min-height: 32px; }
 #validation-card a { color: var(--accent); }
 .sum-note { margin-left: 6px; color: var(--text-3); font-weight: 400; }
 @media print { .sum-note { display: none; } }
+#an-controls[hidden], #ex-controls[hidden] { display: none; }
+#ex-reset { justify-self: start; grid-column: 1 / -1; }
+#an-try:not([aria-pressed="true"]) { border-color: var(--accent); color: var(--accent); }
