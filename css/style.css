@@ -723,3 +723,5 @@ html:not([lang="en"]) .btn:not(.btn-icon) { height: auto; min-height: 32px; }
 .val-table td small { color: var(--text-3); white-space: nowrap; }
 .val-table .off td:last-child { color: var(--warn); font-weight: 600; }
 #validation-card a { color: var(--accent); }
+.sum-note { margin-left: 6px; color: var(--text-3); font-weight: 400; }
+@media print { .sum-note { display: none; } }

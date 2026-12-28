@@ -136,7 +136,11 @@
       history.replaceState(null, '', encodeHash());
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied'), () => toast('Link is in the address bar'));
     });
-    $('#print').addEventListener('click', () => { $('#steps-card').open = true; window.print(); });
+    $('#print').addEventListener('click', () => window.print());
+    // a printout always contains the formulas, also when they are folded on the screen
+    let stepsOpen = false;
+    window.addEventListener('beforeprint', () => { stepsOpen = $('#steps-card').open; $('#steps-card').open = true; });
+    window.addEventListener('afterprint', () => { $('#steps-card').open = stepsOpen; });
     $('#theme').addEventListener('click', () => {
       const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       const next = cur === 'dark' ? 'light' : 'dark';
@@ -721,7 +725,7 @@
     $('#pat-badge').textContent = P.n + ' bolts · ' + (PL ? 'plate flange' + (PL.base ? ' on a flexible base' : '') : FX ? 'flexible flange' : P.method === 'heel' ? 'heel model' : 'centroid model');
     $('#pat-note').innerHTML = (PL ? 'Plate-flange model (Kirchhoff plate on elastic bolt supports' + (PL.base ? ', on a ' + (PL.base.support === 'bed' ? 'bedded' : 'edge-supported') + ' base plate' : '') + ')'
       : FX ? 'Flexible-flange model along x (beam on elastic bolt supports), rigid along y' : 'Rigid-flange (bolt group) model') +
-      ': tension from F<sub>z</sub> and bending, shear from F<sub>x</sub>, F<sub>y</sub> and torsion. The most loaded bolt (red ring) is checked in all results below.';
+      ': tension from F<sub>z</sub> and bending, shear from F<sub>x</sub>, F<sub>y</sub> and torsion. The most loaded bolt (red ring) is checked in all results.';
     const MX = !!P.mixed;
     const head = '<thead><tr><th class="left">Bolt</th>' + (MX ? '<th class="left">Type</th>' : '') + '<th>x (mm)</th><th>y (mm)</th><th>Tension F<sub>A</sub> (kN)</th>' + (FX ? '<th>Rigid model (kN)</th>' : '') + (MX && P.weighted ? '<th>Equal sharing (kN)</th>' : '') + '<th>Shear F<sub>Q</sub> (kN)</th></tr></thead>';
     const rows = P.bolts.map(b => `<tr class="${b === P.critA && P.FAmax > 0 ? 'hl' : ''}"><td class="left">${b.i}${b === P.critA && P.FAmax > 0 ? ' <span class="badge">max tension</span>' : ''}${b === P.critQ && P.FQmax > 0 ? ' <span class="badge">max shear</span>' : ''}</td>` +

@@ -706,7 +706,7 @@
         }).sort((a, b) => a.d - b.d || (a.size < b.size ? -1 : a.size > b.size ? 1 : clsOrder.indexOf(a.cls) - clsOrder.indexOf(b.cls)) || jOrder.indexOf(a.joint) - jOrder.indexOf(b.joint) || (a.stack < b.stack ? -1 : a.stack > b.stack ? 1 : 0));
         const mg = pat.groups.find(g => g.main);
         if (mg) { pat.FAmax = mg.FAmax; pat.FQmax = mg.FQmax; pat.critA = mg.bolts.reduce((a, b) => (b.FA > a.FA ? b : a), mg.bolts[0]); pat.critQ = mg.bolts.reduce((a, b) => (b.FQ > a.FQ ? b : a), mg.bolts[0]); pat.sameBolt = pat.critA === pat.critQ || pat.critA.FQ >= pat.critQ.FQ * (1 - 1e-9); if (pat.sameBolt) pat.critQ = pat.critA; }
-        else add('warn', 'Mixed bolts: no bolt in the pattern is the ' + labelOf(split(mainType)) + ' from sections 1–3' + (pat.mixedStack ? ' with the section 2 parts' : '') + ', so the detailed results below are for that bolt under the highest load of the pattern. Each bolt type used is checked in the table of the bolt pattern card; open one with “Check in detail”.');
+        else add('warn', 'Mixed bolts: no bolt in the pattern is the ' + labelOf(split(mainType)) + ' from sections 1–3' + (pat.mixedStack ? ' with the section 2 parts' : '') + ', so the detailed results are for that bolt under the highest load of the pattern. Each bolt type used is checked in the table of the bolt pattern card; open one with “Check in detail”.');
         // full check of every other type under its own worst loads
         pat.groups.filter(g => !g.main).forEach(g => {
           if (g.stack && !platesOf(g)) { g.r = { valid: false, issues: [] }; return; }
