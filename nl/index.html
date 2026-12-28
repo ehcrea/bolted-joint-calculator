@@ -28,8 +28,8 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="../css/style.css?v=52">
-  <link rel="stylesheet" href="../css/suite.css?v=52">
+  <link rel="stylesheet" href="../css/style.css?v=53">
+  <link rel="stylesheet" href="../css/suite.css?v=53">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -70,6 +70,17 @@
   <main class="layout">
     <!-- ================= INPUTS ================= -->
     <form class="inputs" id="form" autocomplete="off" novalidate>
+      <div class="form-bar">
+        <div class="seg" role="radiogroup" aria-label="Inputs shown" id="view">
+          <button type="button" role="radio" data-view="basic" aria-checked="true">Basic</button>
+          <button type="button" role="radio" data-view="all" aria-checked="false">All inputs</button>
+        </div>
+        <div class="form-acts">
+          <button type="button" class="btn btn-icon" id="undo" title="Undo" aria-label="Undo" disabled><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L2.500 6.500L6 10M3 6.500H9.500a4 4 0 010 8H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="button" class="btn btn-icon" id="redo" title="Redo" aria-label="Redo" disabled><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L13.500 6.500L10 10M13 6.500H6.500a4 4 0 000 8H10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="button" class="btn" id="reset" title="Start again with the standard joint. Undo brings your inputs back.">Reset</button>
+        </div>
+      </div>
       <fieldset aria-labelledby="group-1">
         <div class="fs-title" id="group-1"><span class="step">1</span>Joint type</div>
         <div class="layout-picker four" role="radiogroup" aria-label="Joint type" id="joint-picker">
@@ -111,9 +122,6 @@
               <button type="button" role="radio" data-head="shcs" aria-checked="false" title="Socket head cap screw, ISO 4762">Socket</button>
             </div>
           </div>
-          <label><span class="lt">Plain shank length <span class="tip" tabindex="0" title="Length of the plain shank inside the clamp length (0 for a fully threaded bolt). A shank makes the bolt stiffer; a longer free thread makes it more elastic.">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="shank"></label>
-        </div>
-        <div class="grid2">
           <label>Washer
             <select data-key="washer">
               <option value="none">None</option>
@@ -121,15 +129,16 @@
               <option value="7093">ISO 7093 (large)</option>
             </select>
           </label>
-          <label data-show="washer">Washer grade
+          <label data-show="washer" data-adv="washerGrade">Washer grade
             <select data-key="washerGrade" id="washerGrade"></select>
           </label>
+          <label data-adv="shank"><span class="lt">Plain shank length <span class="tip" tabindex="0" title="Length of the plain shank inside the clamp length (0 for a fully threaded bolt). A shank makes the bolt stiffer; a longer free thread makes it more elastic.">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="shank"></label>
         </div>
-        <label class="check" data-show="washer-nut"><input type="checkbox" data-key="washerNut"> Washer under the nut too</label>
-        <label><span class="lt">Locking element <span class="tip" tabindex="0" title="Placed under the head, on top of the flat washer. Split lock washers add settling and do not secure a preloaded joint. A conical spring washer (DIN 6796) compensates settling. Wedge-locking washers and thread-lockers stop rotational loosening but not settling. Dimensions and forces are typical catalogue values.">ⓘ</span></span>
+        <label class="check" data-show="washer-nut" data-adv="washerNut"><input type="checkbox" data-key="washerNut"> Washer under the nut too</label>
+        <label data-adv="lock"><span class="lt">Locking element <span class="tip" tabindex="0" title="Placed under the head, on top of the flat washer. Split lock washers add settling and do not secure a preloaded joint. A conical spring washer (DIN 6796) compensates settling. Wedge-locking washers and thread-lockers stop rotational loosening but not settling. Dimensions and forces are typical catalogue values.">ⓘ</span></span>
           <select data-key="lock" id="lock"></select>
         </label>
-        <label class="check"><input type="checkbox" data-key="rolledAfter"> Thread rolled after heat treatment <span class="tip" tabindex="0" title="Rolling the thread after heat treatment leaves compressive residual stress in the thread root and raises the fatigue limit (VDI 2230 σASG).">ⓘ</span></label>
+        <label class="check" data-adv="rolledAfter"><input type="checkbox" data-key="rolledAfter"> Thread rolled after heat treatment <span class="tip" tabindex="0" title="Rolling the thread after heat treatment leaves compressive residual stress in the thread root and raises the fatigue limit (VDI 2230 σASG).">ⓘ</span></label>
         <p class="hint" id="bolt-hint"></p>
       </fieldset>
 
@@ -138,7 +147,7 @@
         <div id="plates" class="plates"></div>
         <button type="button" class="btn" id="add-plate">+ Add part</button>
         <div class="grid2">
-          <label>Clearance hole (ISO 273)
+          <label data-adv="holeFit">Clearance hole (ISO 273)
             <select data-key="holeFit">
               <option value="fine">Fine</option>
               <option value="medium">Medium</option>
@@ -147,8 +156,8 @@
             </select>
           </label>
           <label data-show="dh-custom">Hole Ø d<sub>h</sub> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="dhCustom"></label>
-          <label><span class="lt">Outer Ø D<sub>A</sub> <span class="tip" tabindex="0" title="Width of material around the bolt that can carry the clamp load: flange width, distance between bolts or to the edge. 0 = large (the full deformation cone fits).">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="DA"></label>
-          <label><span class="lt">Surface roughness <span class="tip" tabindex="0" title="Sets the embedding (settling) of the surfaces per VDI 2230 table 5: rougher surfaces flatten more and lose more preload.">ⓘ</span></span>
+          <label data-adv="DA"><span class="lt">Outer Ø D<sub>A</sub> <span class="tip" tabindex="0" title="Width of material around the bolt that can carry the clamp load: flange width, distance between bolts or to the edge. 0 = large (the full deformation cone fits).">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="DA"></label>
+          <label data-adv="rough"><span class="lt">Surface roughness <span class="tip" tabindex="0" title="Sets the embedding (settling) of the surfaces per VDI 2230 table 5: rougher surfaces flatten more and lose more preload.">ⓘ</span></span>
             <select data-key="rough" id="rough"></select>
           </label>
         </div>
@@ -176,18 +185,19 @@
         <label><span class="lt">Surface &amp; lubrication <span class="tip" tabindex="0" title="Sets the scatter range of the thread friction μG and the head friction μK (VDI 2230 table A5 and ISO 16047 coating specifications).">ⓘ</span></span>
           <select data-key="friction" id="friction"></select>
         </label>
-        <div class="grid4">
+        <div class="grid4" data-adv="friction=custom">
           <label><span class="lt">μ<sub>G</sub> min</span><input type="number" step="0.01" min="0" data-key="muGmin"></label>
           <label><span class="lt">μ<sub>G</sub> max</span><input type="number" step="0.01" min="0" data-key="muGmax"></label>
           <label><span class="lt">μ<sub>K</sub> min</span><input type="number" step="0.01" min="0" data-key="muKmin"></label>
           <label><span class="lt">μ<sub>K</sub> max</span><input type="number" step="0.01" min="0" data-key="muKmax"></label>
         </div>
         <div class="grid2">
-          <label>Tightening method
+          <label class="wide">Tightening method
             <select data-key="method" id="method"></select>
           </label>
-          <label><span class="lt">α<sub>A</sub> override <span class="tip" tabindex="0" title="Tightening factor αA = FM,max / FM,min. Leave empty to use the value of the method (VDI 2230 table A8).">ⓘ</span></span><input type="number" step="0.05" min="1" data-key="aA" placeholder="auto"></label>
+          <label data-adv="aA"><span class="lt">α<sub>A</sub> override <span class="tip" tabindex="0" title="Tightening factor αA = FM,max / FM,min. Leave empty to use the value of the method (VDI 2230 table A8).">ⓘ</span></span><input type="number" step="0.05" min="1" data-key="aA" placeholder="auto"></label>
         </div>
+        <div class="stack" data-adv="mode nu">
         <div class="mini-label">Tighten to</div>
         <div class="seg seg-wide" role="radiogroup" aria-label="Tightening target" id="mode">
           <button type="button" role="radio" data-mode="nu" aria-checked="true">Yield utilisation ν</button>
@@ -197,6 +207,7 @@
           <label data-show="mode-nu"><span class="lt">Utilisation ν <span class="tip" tabindex="0" title="Share of the yield point used by the equivalent stress (tension + torsion) during tightening. VDI 2230 uses 0.9.">ⓘ</span></span><input type="number" step="0.05" min="0.1" max="1" data-key="nu"></label>
           <label data-show="mode-torque">Tightening torque M<sub>A</sub> <span class="u">(N·m)</span><input type="number" step="any" min="0" data-key="MA"></label>
         </div>
+        </div>
       </fieldset>
 
       <fieldset aria-labelledby="group-5">
@@ -204,16 +215,16 @@
         <p class="hint" data-show="pat">Axial and transverse loads come from the bolt pattern (section 6): the most loaded bolt is checked.</p>
         <div class="grid2">
           <label data-show="no-pat"><span class="lt">Axial load F<sub>A,max</sub> <span class="tip" tabindex="0" title="Maximum working load along the bolt axis, per bolt, pulling the joint apart.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FAmax"></label>
-          <label data-show="no-pat"><span class="lt">F<sub>A,min</sub> <span class="tip" tabindex="0" title="Minimum axial load of a cycle. Equal to FA,max for a static load; 0 for a pulsating load.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FAmin"></label>
+          <label data-show="no-pat" data-adv="FAmin"><span class="lt">F<sub>A,min</sub> <span class="tip" tabindex="0" title="Minimum axial load of a cycle. Equal to FA,max for a static load; 0 for a pulsating load.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FAmin"></label>
           <label data-show="no-pat"><span class="lt">Transverse load F<sub>Q</sub> <span class="tip" tabindex="0" title="Shear load across the joint per bolt, carried by friction between the clamped parts.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FQ"></label>
-          <label><span class="lt">Interface friction μ<sub>T</sub> <span class="tip" tabindex="0" title="Static friction between the clamped parts (VDI 2230 table A6). Use the lower value of the range.">ⓘ</span></span><input type="number" step="0.01" min="0" data-key="muT" list="muT-list"></label>
-          <label><span class="lt">Friction interfaces q<sub>F</sub> <span class="tip" tabindex="0" title="Number of interfaces that transmit the transverse load (1 for two plates, 2 for a double-shear splice).">ⓘ</span></span><input type="number" step="1" min="1" data-key="qF"></label>
-          <label><span class="lt">Slip safety S<sub>G</sub> req. <span class="tip" tabindex="0" title="VDI 2230: 1.2 for static, 1.8 for alternating transverse loads.">ⓘ</span></span><input type="number" step="0.05" min="1" data-key="SGreq"></label>
-          <label><span class="lt">Extra clamp load F<sub>K,min</sub> <span class="tip" tabindex="0" title="Minimum clamp load needed for other reasons, e.g. to seal a gasket or to keep a contact closed.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FKmin"></label>
-          <label><span class="lt">Temperature change ΔT <span class="tip" tabindex="0" title="Operating temperature minus assembly temperature. With different expansion coefficients of bolt and parts the preload changes.">ⓘ</span></span> <span class="u">(K)</span><input type="number" step="any" data-key="dT"></label>
-          <label><span class="lt">Load introduction n <span class="tip" tabindex="0" title="Where the axial load enters the clamped parts: 1 = under the head and nut (stiff bolt load), 0.5 = middle of the parts (typical), smaller = near the interface. Reduces the share of the load the bolt sees.">ⓘ</span></span><input type="number" step="0.05" min="0" max="1" data-key="n"></label>
+          <label data-adv="muT"><span class="lt">Interface friction μ<sub>T</sub> <span class="tip" tabindex="0" title="Static friction between the clamped parts (VDI 2230 table A6). Use the lower value of the range.">ⓘ</span></span><input type="number" step="0.01" min="0" data-key="muT" list="muT-list"></label>
+          <label data-adv="qF"><span class="lt">Friction interfaces q<sub>F</sub> <span class="tip" tabindex="0" title="Number of interfaces that transmit the transverse load (1 for two plates, 2 for a double-shear splice).">ⓘ</span></span><input type="number" step="1" min="1" data-key="qF"></label>
+          <label data-adv="SGreq"><span class="lt">Slip safety S<sub>G</sub> req. <span class="tip" tabindex="0" title="VDI 2230: 1.2 for static, 1.8 for alternating transverse loads.">ⓘ</span></span><input type="number" step="0.05" min="1" data-key="SGreq"></label>
+          <label data-adv="FKmin"><span class="lt">Extra clamp load F<sub>K,min</sub> <span class="tip" tabindex="0" title="Minimum clamp load needed for other reasons, e.g. to seal a gasket or to keep a contact closed.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FKmin"></label>
+          <label data-adv="dT"><span class="lt">Temperature change ΔT <span class="tip" tabindex="0" title="Operating temperature minus assembly temperature. With different expansion coefficients of bolt and parts the preload changes.">ⓘ</span></span> <span class="u">(K)</span><input type="number" step="any" data-key="dT"></label>
+          <label data-adv="n"><span class="lt">Load introduction n <span class="tip" tabindex="0" title="Where the axial load enters the clamped parts: 1 = under the head and nut (stiff bolt load), 0.5 = middle of the parts (typical), smaller = near the interface. Reduces the share of the load the bolt sees.">ⓘ</span></span><input type="number" step="0.05" min="0" max="1" data-key="n"></label>
         </div>
-        <label class="check"><input type="checkbox" data-key="pryOn"> Flange prying (T-stub or angle bracket) <span class="tip" tabindex="0" title="A flange pulled by a web or an angle leg bends, presses its outer edge on the support and levers extra force Q onto the bolt. Douty and McGuire elastic formula; the prying force is added to the axial load of the bolt. The first clamped part is the flange.">ⓘ</span></label>
+        <label class="check" data-adv="pryOn"><input type="checkbox" data-key="pryOn"> Flange prying (T-stub or angle bracket) <span class="tip" tabindex="0" title="A flange pulled by a web or an angle leg bends, presses its outer edge on the support and levers extra force Q onto the bolt. Douty and McGuire elastic formula; the prying force is added to the axial load of the bolt. The first clamped part is the flange.">ⓘ</span></label>
         <div class="grid2" data-show="pry">
           <label><span class="lt">Bolt to web face b <span class="tip" tabindex="0" title="Distance from the bolt centre line to the face of the web (T-stub) or the bend line of the angle leg.">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="pryB"></label>
           <label><span class="lt">Bolt to flange edge a <span class="tip" tabindex="0" title="Distance from the bolt centre line to the outer edge of the flange, where the prying force acts. Limited to 1.25·b.">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="pryA"></label>
@@ -224,7 +235,7 @@
           <label data-show="pry-ult"><span class="lt">Design load factor γ <span class="tip" tabindex="0" title="Factor from the service load T per bolt to the design (ultimate) load: e.g. 1.35–1.5 (Eurocode), 1.2–1.6 (AISC LRFD). The resistances use the partial factors of the code (γM0 = 1.0, γM2 = 1.25; φ = 0.75 for bolts, 0.90 for the flange).">ⓘ</span></span><input type="number" step="any" min="1" data-key="pryGamma"></label>
           <label data-show="pry-ult"><span class="lt">Fillet radius r <span class="tip" tabindex="0" title="EN 1993-1-8 only: m = b − 0.8·r for a rolled section (r = root radius); for a welded web enter 0.8·√2·a_w / 0.8 = √2·a_w with the weld throat a_w. Blank = 0 (m = b, on the safe side).">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="pryR" placeholder="0"></label>
         </div>
-        <label class="check"><input type="checkbox" data-key="eccOn"> Eccentric clamping and loading (VDI 2230) <span class="tip" tabindex="0" title="The bolt is not in the middle of the clamped interface, or the load does not act on the bolt axis. Bending of the parts raises the bolt load factor, bends the bolt and can open the joint on one side. Valid while the joint stays closed.">ⓘ</span></label>
+        <label class="check" data-adv="eccOn"><input type="checkbox" data-key="eccOn"> Eccentric clamping and loading (VDI 2230) <span class="tip" tabindex="0" title="The bolt is not in the middle of the clamped interface, or the load does not act on the bolt axis. Bending of the parts raises the bolt load factor, bends the bolt and can open the joint on one side. Valid while the joint stays closed.">ⓘ</span></label>
         <div data-show="ecc">
           <p class="hint">Distances from the centre of the interface (axis of the symmetric deformation body), positive towards the edge U where the joint would open first.</p>
           <div class="grid2">
@@ -241,7 +252,7 @@
         <datalist id="muT-list"></datalist>
       </fieldset>
 
-      <fieldset aria-labelledby="group-6">
+      <fieldset aria-labelledby="group-6" data-adv="patOn">
         <div class="fs-title" id="group-6"><span class="step">6</span>Bolt pattern</div>
         <label class="check"><input type="checkbox" data-key="patOn"> Loads act on a bolt pattern <span class="tip" tabindex="0" title="Enter the forces and moments on the whole flange. A rigid-flange (bolt group) model gives the tension and shear on each bolt; the most loaded bolt is then checked with VDI 2230 (and NASA-STD-5020 if ticked).">ⓘ</span></label>
         <div data-show="pat">
@@ -308,7 +319,7 @@
         </div>
       </fieldset>
 
-      <fieldset aria-labelledby="group-7">
+      <fieldset aria-labelledby="group-7" data-adv="nasa">
         <div class="fs-title" id="group-7"><span class="step">7</span>Aerospace check</div>
         <label class="check"><input type="checkbox" data-key="nasa"> Also check to NASA-STD-5020 <span class="tip" tabindex="0" title="Spaceflight method for threaded fasteners: preload range from the torque range and a preload uncertainty Γ, factors of safety on the limit loads, and margins of safety MS = allowable / (factored load) − 1 ≥ 0. Uses the same joint stiffness, load factor and temperature change as the VDI 2230 calculation.">ⓘ</span></label>
         <div class="grid2" data-show="nasa">
@@ -326,12 +337,32 @@
         <label class="check" data-show="nasa"><input type="checkbox" data-key="nTpvAdded"> Torque is specified above the measured running torque</label>
         <p class="hint" data-show="nasa">Factors of safety and the fitting factor are programme requirements (e.g. NASA-STD-5001): the defaults are typical values. Loads in section 5 are limit loads per bolt.</p>
       </fieldset>
+
+      <div class="std" id="std">
+        <div class="mini-label strong">Standard values in use</div>
+        <ul>
+          <li data-std="nu mode">target 90 % of the yield point</li>
+          <li data-std="FAmin">lowest axial load 0</li>
+          <li data-std="muT">interface friction 0.15</li>
+          <li data-std="qF">1 friction interface</li>
+          <li data-std="SGreq">slip safety 1.2</li>
+          <li data-std="n">load introduction 0.5</li>
+          <li data-std="dT">no temperature change</li>
+          <li data-std="holeFit">medium clearance hole</li>
+          <li data-std="rough">surface roughness Rz 10–40 µm</li>
+          <li data-std="DA">plenty of material around the bolt</li>
+          <li data-std="washerGrade">hardened washers (300 HV)</li>
+          <li data-std="lock">no locking element</li>
+        </ul>
+        <p class="hint">Not entered here, but used in the result. An input that differs from its standard value is always shown.</p>
+        <button type="button" class="btn" id="show-all">Show all inputs</button>
+      </div>
     </form>
 
     <!-- ================= RESULTS ================= -->
     <section class="results" aria-live="polite">
       <div class="card lesson" id="lesson" hidden>
-        <div><b id="lesson-title"></b><p id="lesson-text"></p><button type="button" class="btn btn-small" id="lesson-watch">▶ Watch it</button></div>
+        <div><b id="lesson-title"></b><p id="lesson-text"></p><button type="button" class="btn btn-small" id="lesson-watch">▶ Watch it</button> <button type="button" class="btn btn-small" id="lesson-undo" hidden>Back to my joint</button></div>
         <button type="button" class="btn btn-icon" id="lesson-close" title="Close" aria-label="Close this note">✕</button>
       </div>
 
@@ -554,7 +585,7 @@
     <h3 id="help-start">Your first joint</h3>
     <p>Two 12 mm steel plates, held by an M10 10.9 bolt and nut. The load pulls with 8 kN and pushes sideways with 1.5 kN.</p>
     <ol>
-      <li><b>Load it</b> with the button below. It replaces your current inputs, so use <b>Copy link</b> first if you want to keep them.</li>
+      <li><b>Load it</b> with the button below. It replaces your current inputs; <b>Undo</b> above the inputs brings them back.</li>
       <li><b>Read the answer</b> at the top of the results: tighten to 65.1 N·m, and all checks pass.</li>
       <li><b>Break it.</b> In section 5, change the axial load F<sub>A,max</sub> from 8 to 12 kN. The summary now says the joint does not hold, because of the minimum preload and slipping. The bolt itself is still strong enough: there is just too little clamping force left.</li>
       <li><b>Find out why.</b> Select <i>minimum preload</i> in the summary. It opens that check, with an explanation and what helps.</li>
@@ -572,6 +603,7 @@
       <li><b>Bolt pattern</b> (optional): if you know the load on the whole flange, enter it here and the tool finds the most loaded bolt.</li>
       <li><b>Aerospace check</b> (optional): margins of safety to NASA-STD-5020.</li>
     </ol>
+    <p><b>Basic</b> shows the inputs every joint needs and lists the standard values used for the rest. Choose <b>All inputs</b> above the form for everything else, such as sections 6 and 7, temperature, prying or off-centre loads. An input that differs from its standard value is always shown.</p>
     <p>Hover over, tap or tab to the <b>ⓘ</b> next to an input for a short explanation.</p>
     <figure><svg class="sk" viewBox="0 0 440 210" role="img" aria-label="Axial load pulls along the bolt; transverse load is carried by friction at one or two contact faces"><rect x="50" y="70" width="120" height="26" class="part"/><rect x="50" y="96" width="120" height="26" class="part2"/><path d="M50 96L170 96" class="slip"/><rect x="102" y="70" width="16" height="52" class="bolt"/><rect x="94" y="56" width="32" height="14" class="bolt"/><rect x="94" y="122" width="32" height="14" class="bolt"/><path d="M110.0 56.0L110.0 24.4" class="f"/><path d="M110.0 18.0L113.4 26.0L106.6 26.0z" class="fh"/><path d="M110.0 136.0L110.0 167.6" class="f"/><path d="M110.0 174.0L106.6 166.0L113.4 166.0z" class="fh"/><text x="120" y="30" text-anchor="start" class="ft">F<tspan dy="3" font-size="9">A</tspan><tspan dy="-3">&#8203;</tspan></text><text x="120" y="170" text-anchor="start" class="ft">F<tspan dy="3" font-size="9">A</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M170.0 83.0L199.6 83.0" class="f"/><path d="M206.0 83.0L198.0 86.4L198.0 79.6z" class="fh"/><text x="188" y="73" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M50.0 109.0L20.4 109.0" class="f"/><path d="M14.0 109.0L22.0 105.6L22.0 112.4z" class="fh"/><text x="32" y="130" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan></text><rect x="270" y="58" width="120" height="20" class="part"/><rect x="270" y="78" width="120" height="32" class="part2"/><rect x="270" y="110" width="120" height="20" class="part"/><path d="M270 78L390 78" class="slip"/><path d="M270 110L390 110" class="slip"/><rect x="322" y="58" width="16" height="72" class="bolt"/><rect x="314" y="44" width="32" height="14" class="bolt"/><rect x="314" y="130" width="32" height="14" class="bolt"/><path d="M390.0 94.0L421.6 94.0" class="f"/><path d="M428.0 94.0L420.0 97.4L420.0 90.6z" class="fh"/><text x="410" y="84" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M270.0 68.0L240.4 68.0" class="f"/><path d="M234.0 68.0L242.0 64.6L242.0 71.4z" class="fh"/><text x="252" y="58" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan>/2</text><path d="M270.0 120.0L240.4 120.0" class="f"/><path d="M234.0 120.0L242.0 116.6L242.0 123.4z" class="fh"/><text x="252" y="142" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan>/2</text><text x="110" y="200" text-anchor="middle">2 parts: q<tspan dy="3" font-size="9">F</tspan><tspan dy="-3">&#8203;</tspan> = 1</text><text x="330" y="200" text-anchor="middle">3 parts: q<tspan dy="3" font-size="9">F</tspan><tspan dy="-3">&#8203;</tspan> = 2</text></svg><figcaption>F<sub>A</sub> pulls the joint apart along the bolt. F<sub>Q</sub> pushes the parts sideways and is carried by friction at the green contact faces: count those for q<sub>F</sub>.</figcaption></figure>
 
@@ -615,6 +647,7 @@
     <ul>
       <li><b>Your last joint is kept</b> in this browser, on this device. It is not sent anywhere.</li>
       <li><b>Copy link</b> puts all inputs into a web address. Save it to come back to a joint, or send it to a colleague. Anyone with the link can see the inputs.</li>
+      <li><b>Undo</b>, <b>Redo</b> and <b>Reset</b> above the inputs: go back one step, also after loading an example or opening a link that replaced your joint. The steps are kept until you close or reload the page.</li>
       <li><b>Print</b> prints the results with all calculation steps. Choose <i>Save as PDF</i> in the print window for a report.</li>
       <li><b>Install app</b> opens the calculator in its own window. It also works without internet. If you do not see the button, the About page explains how to install it.</li>
     </ul>
@@ -786,17 +819,18 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="../js/i18n/nl.js?v=52"></script>
-  <script src="../js/i18n.js?v=52"></script>
-  <script src="../js/data.js?v=52"></script>
-  <script src="../js/calc.js?v=52"></script>
-  <script src="../js/presets.js?v=52"></script>
-  <script src="../js/guide.js?v=52"></script>
-  <script src="../js/drawing.js?v=52"></script>
-  <script src="../js/anim.js?v=52"></script>
-  <script src="../js/inputs.js?v=52"></script>
-  <script src="../js/validation.js?v=52"></script>
-  <script src="../js/app.js?v=52"></script>
+  <script src="../js/i18n/nl.js?v=53"></script>
+  <script src="../js/i18n.js?v=53"></script>
+  <script src="../js/data.js?v=53"></script>
+  <script src="../js/calc.js?v=53"></script>
+  <script src="../js/presets.js?v=53"></script>
+  <script src="../js/guide.js?v=53"></script>
+  <script src="../js/drawing.js?v=53"></script>
+  <script src="../js/anim.js?v=53"></script>
+  <script src="../js/inputs.js?v=53"></script>
+  <script src="../js/validation.js?v=53"></script>
+  <script src="../js/form.js?v=53"></script>
+  <script src="../js/app.js?v=53"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -809,6 +843,6 @@
       });
     })();
   </script>
-<script src="../js/suite.js?v=52" data-tool="bolt"></script>
+<script src="../js/suite.js?v=53" data-tool="bolt"></script>
 </body>
 </html>

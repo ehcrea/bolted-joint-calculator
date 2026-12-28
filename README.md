@@ -31,6 +31,7 @@ A browser-based tool for engineers, makers, designers and students to **size and
 - Cross-section of the joint with the **deformation cone** (angle φ, D<sub>A,Gr</sub>), each clamped part and washer, the engaged thread, the coil or insert, and the **bolt zones** used for the resilience
 - **Joint diagram** (force against elongation) with F<sub>M,max</sub>, F<sub>V,min</sub>, F<sub>SA</sub>, F<sub>PA</sub> and F<sub>KR</sub>
 - **See what happens in your joint**: animations of the situations that apply (tightening, changing load, opening, slipping, prying, temperature, bolt patterns), and **Try it yourself** sliders to pull on the joint and change its preload
+- **Basic view** with the inputs every joint needs and a list of the standard values used for the rest; an input that differs from its standard value is always shown. **Undo**, **redo** and **reset** for the whole design
 - **Design checks** with a bar for the share of each limit used, and a plain-language explanation and remedy for every check
 - **ISO thread profile** with d, d<sub>2</sub>, d<sub>S</sub>, d<sub>3</sub> and the stress area A<sub>S</sub> compared with A<sub>d3</sub> and the nominal area
 - **Preload against friction** at the tightening torque, with the yield limit and the required preload
@@ -98,6 +99,7 @@ The tests check the stress areas against ISO 898-1, the permissible preload agai
 | `js/anim.js` | "Watch it" animations: scenes as functions of time, driven by the calculated forces |
 | `js/guide.js` | Plain-language check explanations (design checks table and Help) and the example gallery texts |
 | `js/drawing.js` | SVG cross-section, joint diagram, load explorer, example pictures, thread profile, friction chart, torque split |
+| `js/form.js` | Undo history and the rule for the basic view |
 | `js/inputs.js` | Input check: no result is shown while a visible field holds a value that makes no sense |
 | `js/validation.js` | Published examples, calculated live and compared |
 | `js/presets.js` | Default design and application examples |

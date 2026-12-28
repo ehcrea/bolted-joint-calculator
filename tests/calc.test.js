@@ -717,6 +717,27 @@ for (const t of D.threadList()) {
   // the numbers quoted in the Validation section
   ok(n === 315 && worstF < 0.0135 && worstM < 0.0215, `published preload and torque table: ${n} cases, preload within ${(worstF * 100).toFixed(2)} %, torque within ${(worstM * 100).toFixed(2)} %`);
 }
+// ---- undo history and basic view ----
+{
+  const F = require('../js/form.js'), h = F.history(3), e = s => ({ s }), box = {};
+  h.record(e('a')); ok(!h.canUndo && !h.canRedo, 'history starts empty');
+  h.record(e('b'), box); h.record(e('c'), box); ok(h.undo().s === 'a', 'typing one number is one step');
+  ok(h.redo().s === 'c' && !h.canRedo, 'redo'); h.pause(); h.record(e('d'), box); ok(h.undo().s === 'c', 'the same field later is a new step');
+  h.record(e('x')); ok(!h.canRedo, 'a new change ends redo'); ok(!h.record(e('x')), 'no step without a change');
+  for (const s of '12345') h.record(e(s)); let n = 0; while (h.undo()) n++; ok(n === 3, 'history has a limit');
+  const g = F.history(); g.record(e('link')); g.before(e('mine')); ok(g.undo().s === 'mine', 'a design replaced by a link comes back');
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8'), DEF = P.DEFAULT;
+  const form = html.slice(html.indexOf('id="form"'), html.indexOf('</form>'));
+  const adv = [...form.matchAll(/data-adv="([^"]+)"/g)].flatMap(m => m[1].split(' ')), std = [...form.matchAll(/data-std="([^"]+)">([^<]+)</g)];
+  ok(adv.length > 20 && adv.every(k => k.split('=')[0] in DEF), 'every hidden input has a standard value');
+  for (const p of P.PRESETS) for (const k of adv) { const key = k.split('=')[0]; if (key in p.s && !k.includes('=')) ok((F.changed(k, Object.assign({}, DEF, p.s), DEF).length > 0) === (JSON.stringify(p.s[key]) !== JSON.stringify(DEF[key])), `basic view shows ${k} of ${p.id} when it is not standard`); }
+  ok(F.changed('friction=custom', { friction: 'custom' }, DEF).length === 1 && !F.changed('friction=custom', DEF, DEF).length, 'own friction values are shown');
+  // the listed standard values are the real ones
+  const txt = Object.fromEntries(std.map(m => [m[1], m[2]]));
+  ok(std.every(m => m[1].split(' ').every(k => adv.includes(k))), 'only hidden inputs are listed');
+  ok(txt['nu mode'].includes(DEF.nu * 100 + ' %') && DEF.mode === 'nu' && txt.muT.endsWith(DEF.muT) && txt.SGreq.endsWith(DEF.SGreq) && txt.n.endsWith(DEF.n) && txt.FAmin.endsWith(DEF.FAmin) && txt.qF.startsWith(DEF.qF)
+    && DEF.dT === 0 && DEF.DA === 0 && DEF.lock === 'none' && DEF.holeFit === 'medium' && DEF.rough === 'medium' && /10.40/.test(D.EMBEDDING.medium.label) && DEF.washerGrade === '300HV', 'listed standard values match the defaults');
+}
 // ---- page order: verdict, messages, checks; formulas folded ----
 {
   const h = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8'), at = x => h.indexOf(`id="${x}"`);

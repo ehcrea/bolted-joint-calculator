@@ -1,14 +1,23 @@
 /* Bolted Joint Calculator: user interface. */
 (function () {
   'use strict';
-  const D = window.BJ_DATA, C = window.BJ_CALC, DR = window.BJ_DRAW, PR = window.BJ_PRESETS, G = window.BJ_GUIDE, AN = window.BJ_ANIM, IN = window.BJ_INPUTS;
+  const D = window.BJ_DATA, C = window.BJ_CALC, DR = window.BJ_DRAW, PR = window.BJ_PRESETS, G = window.BJ_GUIDE, AN = window.BJ_ANIM, IN = window.BJ_INPUTS, FM = window.BJ_FORM;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const f = (x, d) => C.fmtN(x, d);
   const STORE = 'bolt.state';
   const clone = o => JSON.parse(JSON.stringify(o));
 
+  const VIEW = 'bolt.view';
+  const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const savedBefore = read(STORE);
+  // new visitors start with the basic view; whoever used the tool before keeps all inputs
+  let view = read(VIEW) || (savedBefore ? 'all' : 'basic');
+  const openedLink = !!decodeHash();
   let state = loadState();
+  const hist = FM.history(100);
+  let lesson = '';       // id of the example whose note is shown
+  let kept = new Set();  // basic view: inputs that stay visible while they are edited
 
   // ---------------- state ----------------
   function loadState() {
@@ -125,6 +134,7 @@
       state.plates.push({ mat: last.mat, t: last.t });
       update();
     });
+    setupHistory();
     setupExamples();
     setupAnim();
     setupExplorer();
@@ -220,6 +230,73 @@
     addEventListener('resize', hide);
   }
 
+  // ---------------- undo, redo, reset and the two views ----------------
+  // the field in use would keep its old text; inputs that are back at their standard value may be hidden again
+  function leaveField() {
+    if (document.activeElement) document.activeElement.blur();
+    kept = new Set();
+  }
+  function showLesson() {
+    const p = PR.PRESETS.find(x => x.id === lesson);
+    $('#lesson').hidden = !p;
+    if (!p) return;
+    $('#lesson-title').textContent = p.label;
+    $('#lesson-text').textContent = G.LOOK[p.id] || '';
+  }
+  function step(entry) {
+    if (!entry) return;
+    leaveField();
+    state = JSON.parse(entry.s);
+    lesson = entry.lesson;
+    if (lesson) anim.want = anim.lesson = G.SCENE[lesson] || 'tighten';
+    update();
+    showLesson();
+  }
+  function setView(v) {
+    view = v;
+    try { localStorage.setItem(VIEW, v); } catch (e) { /* ignore */ }
+    leaveField();
+    syncView();
+  }
+  function syncView() {
+    const basic = view === 'basic';
+    $('#form').classList.toggle('basic', basic);
+    $$('#view button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.view === view)));
+    const open = keys => {
+      const now = FM.changed(keys, state, PR.DEFAULT);
+      now.forEach(k => kept.add(k));
+      return now.length > 0 || keys.split(' ').some(k => kept.has(k));
+    };
+    $$('[data-adv]', $('#form')).forEach(el => el.classList.toggle('off', basic && !open(el.dataset.adv)));
+    $('#std').hidden = !basic;
+    // not used: the washer grade without a washer, and the loads per bolt when a bolt pattern supplies them
+    const unused = { washerGrade: state.washer === 'none', FAmin: !!state.patOn };
+    $$('[data-std]').forEach(el => { el.hidden = !!unused[el.dataset.std] || open(el.dataset.std); });
+  }
+  function setupHistory() {
+    try { localStorage.setItem(VIEW, view); } catch (e) { /* ignore */ }
+    $$('#view button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+    $('#show-all').addEventListener('click', () => { setView('all'); $('#view').scrollIntoView({ block: 'center' }); });
+    $('#undo').addEventListener('click', () => step(hist.undo()));
+    $('#redo').addEventListener('click', () => step(hist.redo()));
+    $('#lesson-undo').addEventListener('click', () => step(hist.undo()));
+    $('#reset').addEventListener('click', () => {
+      leaveField();
+      state = clone(PR.DEFAULT); lesson = '';
+      if (update()) toast('Inputs reset. Undo brings them back.');
+      showLesson();
+    });
+    $('#form').addEventListener('focusout', () => hist.pause());
+    document.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase(), undo = k === 'z' && !e.shiftKey, redo = (k === 'z' && e.shiftKey) || k === 'y';
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || !(undo || redo) || $('dialog[open]')) return;
+      // inside a text field the browser's own undo works on the text
+      if (e.target.matches && e.target.matches('textarea, input:not([type="checkbox"]):not([type="range"])')) return;
+      e.preventDefault();
+      step(undo ? hist.undo() : hist.redo());
+    });
+  }
+
   // ---------------- examples ----------------
   function loadPreset(id, dialog) {
     const p = PR.PRESETS.find(x => x.id === id);
@@ -228,12 +305,12 @@
     const keepNasa = Object.fromEntries(Object.keys(PR.DEFAULT).filter(k => /^n[A-Z]|^nasa$/.test(k)).map(k => [k, state[k]]));
     state = Object.assign(clone(PR.DEFAULT), clone(p.s), keepNasa);
     if (dialog) dialog.close();
-    if (document.activeElement) document.activeElement.blur(); // the field in use would keep its old text
+    leaveField();
+    lesson = id;
     anim.want = anim.lesson = G.SCENE[id] || 'tighten';
-    update();
-    $('#lesson-title').textContent = p.label;
-    $('#lesson-text').textContent = G.LOOK[p.id] || '';
-    $('#lesson').hidden = false;
+    const replaced = update();
+    showLesson();
+    $('#lesson-undo').hidden = !replaced;
     $('#lesson').scrollIntoView({ block: 'center' });
   }
   // six common joints on the page itself; the dialog has them all
@@ -262,7 +339,7 @@
       });
       $('#ex-none').hidden = any;
     });
-    $('#lesson-close').addEventListener('click', () => { $('#lesson').hidden = true; });
+    $('#lesson-close').addEventListener('click', () => { lesson = ''; $('#lesson').hidden = true; });
   }
 
   // ---------------- one card: animations, and sliders to try it yourself ----------------
@@ -500,6 +577,11 @@
   }
   function update(focusEl) {
     copyFriction();                          // an example or a restored design may carry other values
+    const typed = focusEl && focusEl.matches('input:not([type="checkbox"]), textarea') ? focusEl : null;
+    const isNew = hist.record({ s: JSON.stringify(state), lesson }, typed);
+    if (isNew) $('#lesson-undo').hidden = true;
+    $('#undo').disabled = !hist.canUndo; $('#redo').disabled = !hist.canRedo;
+    syncView();
     syncForm(!!(focusEl && focusEl.dataset && focusEl.dataset.p));
     // wrong values stop here: the engine would quietly replace them with its own
     const wrong = IN.errors(state, $$('input[data-key]', $('#form')).filter(el => el.validity.badInput).map(el => el.dataset.key));
@@ -516,6 +598,7 @@
     render(r);
     save();
     if (location.hash) history.replaceState(null, '', location.pathname);
+    return isNew;
   }
   // ---------------- wrong inputs: mark the field and say why ----------------
   const fieldOf = key => (key.startsWith('plate-') ? $('.plate-row[data-i="' + key.slice(6) + '"] [data-p="t"]') : $('[data-key="' + key + '"]', $('#form')));
@@ -1162,6 +1245,14 @@
 
   setup();
   update();
+  // a link replaced the design that was saved here: Undo brings it back
+  if (openedLink && savedBefore) {
+    try {
+      const old = Object.assign(clone(PR.DEFAULT), JSON.parse(savedBefore));
+      hist.before({ s: JSON.stringify(old), lesson: '' });
+      $('#undo').disabled = !hist.canUndo;
+    } catch (e) { /* unreadable: nothing to bring back */ }
+  }
 })();
 
 // Offline support: register the service worker (sw.js, next to the web manifest) so the

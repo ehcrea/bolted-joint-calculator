@@ -728,3 +728,19 @@ html:not([lang="en"]) .btn:not(.btn-icon) { height: auto; min-height: 32px; }
 #an-controls[hidden], #ex-controls[hidden] { display: none; }
 #ex-reset { justify-self: start; grid-column: 1 / -1; }
 #an-try:not([aria-pressed="true"]) { border-color: var(--accent); color: var(--accent); }
+
+/* Basic view, undo and reset */
+.form-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.form-acts { display: flex; gap: 6px; }
+.form-acts .btn:disabled { opacity: .4; cursor: default; }
+.off { display: none !important; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.basic .wide { grid-column: 1 / -1; }
+.basic .grid2:not(:has(> :not([hidden]):not(.off))) { display: none; }
+.std { padding: 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.std[hidden] { display: none; }
+.std ul { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.std li { padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); font-size: 12px; }
+.std li[hidden] { display: none; }
+.std .btn { margin-top: 8px; }
+@media print { .form-bar, .std .btn, #lesson-undo { display: none; } }
