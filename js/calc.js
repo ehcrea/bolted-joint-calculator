@@ -11,7 +11,23 @@
   const TAN30 = Math.tan(PI / 6);
   const STD_LENGTHS = [4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90,
     100, 110, 120, 130, 140, 150, 160, 180, 200, 220, 240, 260, 280, 300];
-  const C3 = 0.9; // thread bending / tolerance reduction factor for stripping (simplified VDI C2·C3)
+  const C3 = 0.9; // standard nuts: thread bending / tolerance reduction factor for stripping (simplified VDI C2·C3)
+  const RM_MAX = 1.2; // tapped holes and inserts: strongest bolt of a class, R_m,max = 1.2·R_m (VDI 2230)
+  // limits of size that give the smallest thread overlap: external thread 6h, internal thread 6H (ISO 965-1 formulas, unrounded)
+  function threadLimits(d, P) {
+    const lim = [0.99, 1.4, 2.8, 5.6, 11.2, 22.4, 45, 90];
+    let i = 0;
+    while (i < lim.length - 2 && d > lim[i + 1]) i++;
+    const dg = Math.sqrt(lim[i] * lim[i + 1]);
+    const Td2 = 0.09 * Math.pow(P, 0.4) * Math.pow(dg, 0.1);
+    const Td = (180 * Math.pow(P, 2 / 3) - 3.15 / Math.sqrt(P)) / 1000;
+    const TD1 = (P >= 1 ? 230 * Math.pow(P, 0.7) : 433 * P - 190 * Math.pow(P, 1.22)) / 1000;
+    const d2 = d - 0.649519 * P, D1 = d - 1.082532 * P;
+    return { dmin: d - Td, d2min: d2 - Td2, D2max: d2 + 1.32 * Td2, D1max: D1 + TD1 };
+  }
+  // strength factors of VDI 2230 for the bolt thread (C2) and the internal thread (C3); RS = strength ratio internal / bolt thread
+  const facC2 = RS => { const R = Math.min(2.2, RS); return R <= 1 ? 0.897 : 5.594 - 13.682 * R + 14.107 * R * R - 6.057 * R ** 3 + 0.9353 * R ** 4; };
+  const facC3 = RS => { const R = Math.max(0.4, RS); return R >= 1 ? 0.897 : 0.728 + 1.769 * R - 2.896 * R * R + 1.296 * R ** 3; };
 
   // ---------------- geometry ----------------
   function threadGeometry(d, P) {
@@ -1096,11 +1112,18 @@
     }
 
     // ---- thread stripping ----
-    const Fbreak = g.As * bc.Rm;
+    const Fbreak = (esv ? RM_MAX : 1) * g.As * bc.Rm;
     const tauBS = 0.6 * bc.Rm;
     const ASGSper = PI * g.D1 * (0.5 + (g.d2 - g.D1) * TAN30 / g.P); // bolt thread, per mm
     const ASGMper = (dd, PP, D2) => PI * dd * (0.5 + (dd - D2) * TAN30 / PP); // internal thread, per mm
-    const strip = { modes: [] };
+    const strip = { modes: [], strict: esv };
+    // tapped holes and inserts: strength with the smallest overlap that the tolerances allow
+    const mode = (key, label, tau, perA, C, meff, offset) => strip.modes.push({ key, label, F: tau * perA * meff * C, tau, A: perA * meff, C, per: tau * perA * C, offset });
+    const TL = threadLimits(d, g.P);
+    const perM = (L, PP) => PI * L.dmin * (0.5 + (L.dmin - L.D2max) * TAN30 / PP);
+    const perS = PI * TL.D1max * (0.5 + (TL.d2min - TL.D1max) * TAN30 / g.P);
+    const ratioRS = tauM => (d * (g.P / 2 + (d - g.d2) * TAN30) * tauM) / (g.D1 * (g.P / 2 + (g.d2 - g.D1) * TAN30) * tauBS);
+    if (esv) strip.limits = TL;
     let Le; // thread engagement length of the bolt
     if (!esv) {
       Le = nut.m;
@@ -1119,36 +1142,37 @@
       if (inp.joint === 'tapped') {
         const meff = Math.max(0, Le - g.P);
         strip.meff = meff;
-        strip.modes.push({ key: 'parent', label: 'Internal thread in ' + pm.label, F: tauBM * ASGMper(d, g.P, g.D2) * meff * C3, tau: tauBM, A: ASGMper(d, g.P, g.D2) * meff, per: tauBM * ASGMper(d, g.P, g.D2) * C3, offset: g.P });
-        strip.modes.push({ key: 'bolt', label: 'Bolt thread', F: tauBS * ASGSper * meff * C3, tau: tauBS, A: ASGSper * meff, per: tauBS * ASGSper * C3, offset: g.P });
+        const RS = ratioRS(tauBM);
+        strip.RS = RS;
+        mode('parent', 'Internal thread in ' + pm.label, tauBM, perM(TL, g.P), facC3(RS), meff, g.P);
+        mode('bolt', 'Bolt thread', tauBS, perS, facC2(RS), meff, g.P);
       } else if (inp.joint === 'helicoil') {
         // STI tapped hole for the coil: major diameter about d + 1.3 P, same pitch
-        const dO = d + 1.299 * g.P, PO = g.P, D2O = dO - 0.649519 * PO;
+        const dO = d + 1.299 * g.P, PO = g.P;
         const meffO = Math.max(0, Le - 0.5 * PO);
         const meffI = Math.max(0, Le - 0.5 * g.P);
         strip.dO = dO; strip.PO = PO; strip.meff = meffI; strip.meffO = meffO;
-        strip.modes.push({ key: 'parent', label: 'STI thread in ' + pm.label + ' (coil outer flanks)', F: tauBM * ASGMper(dO, PO, D2O) * meffO * C3, tau: tauBM, A: ASGMper(dO, PO, D2O) * meffO, per: tauBM * ASGMper(dO, PO, D2O) * C3, offset: 0.5 * PO });
-        strip.modes.push({ key: 'bolt', label: 'Bolt thread in the coil', F: tauBS * ASGSper * meffI * C3, tau: tauBS, A: ASGSper * meffI, per: tauBS * ASGSper * C3, offset: 0.5 * g.P });
+        mode('parent', 'STI thread in ' + pm.label + ' (coil outer flanks)', tauBM, perM(threadLimits(dO, PO), PO), 0.897, meffO, 0.5 * PO);
+        mode('bolt', 'Bolt thread in the coil', tauBS, perS, 0.897, meffI, 0.5 * g.P);
       } else {
         const dO = +inp.insD > d ? +inp.insD : d + 4;
         const PO = +inp.insP > 0 ? +inp.insP : 1.5;
-        const D2O = dO - 0.649519 * PO;
         const meffO = Math.max(0, Le - PO);
         const meffI = Math.max(0, Le - g.P);
         const tauIns = 0.6 * 800; // steel insert body
         strip.dO = dO; strip.PO = PO; strip.meff = meffI; strip.meffO = meffO;
-        strip.modes.push({ key: 'parent', label: 'Outer thread M' + fmtN(dO) + '×' + fmtN(PO) + ' in ' + pm.label, F: tauBM * ASGMper(dO, PO, D2O) * meffO * C3, tau: tauBM, A: ASGMper(dO, PO, D2O) * meffO, per: tauBM * ASGMper(dO, PO, D2O) * C3, offset: PO });
-        strip.modes.push({ key: 'insert', label: 'Inner thread of the steel insert', F: tauIns * ASGMper(d, g.P, g.D2) * meffI * C3, tau: tauIns, A: ASGMper(d, g.P, g.D2) * meffI });
-        strip.modes.push({ key: 'bolt', label: 'Bolt thread in the insert', F: tauBS * ASGSper * meffI * C3, tau: tauBS, A: ASGSper * meffI });
+        const RS = ratioRS(tauIns);
+        mode('parent', 'Outer thread M' + fmtN(dO) + '×' + fmtN(PO) + ' in ' + pm.label, tauBM, perM(threadLimits(dO, PO), PO), 0.897, meffO, PO);
+        mode('insert', 'Inner thread of the steel insert', tauIns, perM(TL, g.P), facC3(RS), meffI, g.P);
+        mode('bolt', 'Bolt thread in the insert', tauBS, perS, facC2(RS), meffI, g.P);
       }
     }
     const weakest = strip.modes.reduce((a, b) => (b.F < a.F ? b : a));
     strip.weakest = weakest;
     strip.Fbreak = Fbreak;
     strip.ratio = weakest.F / Fbreak;
-    // required engagement length so that the parent thread is at least as strong as the bolt
-    const parentMode = strip.modes.find(m => m.key === 'parent');
-    if (parentMode && parentMode.per > 0) strip.LeReq = Fbreak / parentMode.per + parentMode.offset;
+    // engagement length for which every thread outlasts the strongest bolt
+    if (esv && strip.modes.every(m => m.per > 0)) strip.LeReq = Math.max(...strip.modes.map(m => Fbreak / m.per + m.offset));
 
     // ---- bolt length ----
     let lenInfo;
@@ -1260,7 +1284,7 @@
     if (sigA > 0 && SD < SDreq) add(SD >= 1 ? 'warn' : 'error', 'Fatigue: alternating stress ' + fmtN(sigA, 1) + ' MPa against an endurance limit of ' + fmtN(sigAS, 1) + ' MPa (S<sub>D</sub> = ' + fmtN(SD, 2) + '). Use a more elastic bolt (reduced shank, longer clamp length), lower n or Φ, or threads rolled after heat treatment.');
     for (const p of pressures) if (p.Sp < 1) add(p.Sp >= 0.9 ? 'warn' : 'error', 'Surface pressure too high: ' + p.where + ' ' + fmtN(p.p, 0) + ' MPa > p<sub>G</sub> ' + fmtN(p.pG, 0) + ' MPa. Use a (larger, hardened) washer, a flange head or a lower preload.');
     if (weakest.F < FSmax) add('error', 'Thread stripping: the ' + lcFirst(weakest.label) + ' strips (' + fmtN(weakest.F / 1000, 1) + ' kN) below the maximum bolt force (' + fmtN(FSmax / 1000, 1) + ' kN). Increase the engagement length or use a thread insert.');
-    else if (weakest.F < Fbreak) add('warn', 'The ' + lcFirst(weakest.label) + ' would strip before the bolt breaks (' + fmtN(strip.ratio * 100, 0) + ' % of the breaking load). For a ductile, visible failure aim for ≥ 100 %' + (strip.LeReq ? ': engagement length ≥ ' + fmtN(strip.LeReq, 1) + ' mm' : '') + '.');
+    else if (weakest.F < Fbreak) add('warn', 'The ' + lcFirst(weakest.label) + (esv ? ' could strip before the strongest bolt of this class breaks (' : ' would strip before the bolt breaks (') + fmtN(strip.ratio * 100, 0) + ' % of the breaking load). For a ductile, visible failure aim for ≥ 100 %' + (strip.LeReq ? ': engagement length ≥ ' + fmtN(strip.LeReq, 1) + ' mm' : '') + '.');
     if (esv && inp.joint === 'tapped' && strip.parent && strip.parent.Rm < 400 && strip.ratio < 1) add('info', 'In soft materials a Heli-Coil or a solid threaded insert moves the shear area to a larger diameter and is wear resistant for repeated assembly.');
     const pcb = layers.some(l => l.m && l.m.pcb);
     if (pcb) {

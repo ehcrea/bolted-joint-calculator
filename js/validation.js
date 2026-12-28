@@ -34,7 +34,7 @@
         ['Highest bolt force', 'F<sub>S,max</sub>', 'kN', 66.466, r => kN(r.FSmax), 1],
         ['Stress in service', 'σ<sub>red,B</sub>', 'MPa', 823, r => r.sigRedB, 1],
         ['Surface pressure', 'p<sub>max</sub>', 'MPa', 738, press, 1],
-        ['Engagement needed', 'm<sub>eff</sub>', 'mm', 9.5, engage, null],
+        ['Engagement needed', 'm<sub>eff</sub>', 'mm', 9.5, engage, 1.5],
       ],
       note: 'The piston rod is only 25 mm wide. The calculator assumes a large tapped part, so its load factor is lower.' },
     { id: 'B2', title: 'Rigid coupling, M16 10.9 with nut, sideways load',
@@ -71,7 +71,7 @@
         ['Stress in service', 'σ<sub>red,B</sub>', 'MPa', 841, r => r.sigRedB, 4],
         ['Alternating stress', 'σ<sub>ab</sub>', 'MPa', 12, r => r.sigA, 6],
         ['Surface pressure', 'p<sub>max</sub>', 'MPa', 699, press, 0.5],
-        ['Engagement needed', 'm<sub>eff</sub>', 'mm', 18.4, engage, null],
+        ['Engagement needed', 'm<sub>eff</sub>', 'mm', 18.4, engage, 1.5],
       ],
       note: 'The program uses a slightly different bending body for the load factor, and adds the bending stress to the stress in service. The calculator, like VDI 2230, checks the bending stress in fatigue only.' },
   ];

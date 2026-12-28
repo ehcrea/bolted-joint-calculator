@@ -27,8 +27,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=49">
-  <link rel="stylesheet" href="css/suite.css?v=49">
+  <link rel="stylesheet" href="css/style.css?v=50">
+  <link rel="stylesheet" href="css/suite.css?v=50">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -478,6 +478,7 @@
         <div class="card-head"><h2>Thread engagement &amp; stripping</h2><span class="badge" id="strip-badge"></span></div>
         <div class="table-wrap"><table class="data" id="strip"></table></div>
         <p class="hint" id="strip-hint"></p>
+        <p class="hint" id="strip-note" hidden>Counted with the strongest bolt the class allows (1.2·R<sub>m</sub>) and the least favourable thread tolerances.</p>
       </div>
 
       <details class="card notes steps" id="steps-card" open>
@@ -495,7 +496,7 @@
         <div class="notes-body">
           <p>Examples from VDI 2230 Part 1 as recalculated by an independent program (HEXAGON SR1+), next to this calculator. The right-hand values are calculated now, with the version you are using.</p>
           <div id="validation"></div>
-          <p><b>Known difference:</b> the engagement needed is a quarter to a third shorter here. The source assumes the strongest bolt the class allows (1.2·R<sub>m</sub>) and the worst thread tolerances; this calculator uses nominal values. For a tapped hole that must outlast the bolt, plan more engagement than shown here.</p>
+          <p><b>Thread engagement:</b> like the source, the calculator assumes the strongest bolt the class allows (1.2·R<sub>m</sub>) and the least favourable thread tolerances. Earlier versions used nominal values and asked for a quarter to a third less engagement.</p>
           <p><b>Preload and torque table:</b> for M4 to M36 in classes 8.8, 10.9 and 12.9 at seven friction values (315 cases), the preload is within 1.3 % and the torque within 2.1 % of a published VDI 2230 table. Two torque values in that table look like misprints and are left out.</p>
           <p><b>Not compared:</b> examples B3 (hollow bolt) and B4 (necked-down bolt), because the calculator has no such bolts. Bolt patterns, plate flanges, prying and opened joints have no published comparison yet.</p>
           <p>Sources:</p>
@@ -517,7 +518,7 @@
             <li>The cone angle uses the outer diameter D<sub>A</sub> you enter, up to 10 times the head diameter. Without it, the calculator assumes the smallest body that holds the full cone, which makes the parts softer.</li>
             <li>In tapped joints the load factor includes the resilience of the tapped region, δ<sub>PZu</sub> = δ<sub>M</sub>.</li>
             <li><b>Embedding</b> f<sub>Z</sub> from VDI 2230 table 5 per thread, per head/nut bearing and per inner interface; transverse loads use the shear column. Inserts add one thread interface.</li>
-            <li><b>Thread stripping</b> uses the shear areas of the ISO basic profile (FED-STD-H28 / ISO 898 form) with τ<sub>B</sub> = f<sub>τ</sub>·R<sub>m</sub>, the nut dilation factor C<sub>1</sub> (VDI 2230) and a combined thread bending and tolerance factor 0.9. Heli-Coil: STI tapped hole major Ø ≈ d + 1.3P. Solid inserts: outer thread entered by the user; the steel insert body is assumed with R<sub>m</sub> = 800 MPa.</li>
+            <li><b>Thread stripping</b> in tapped holes and inserts follows VDI 2230: the bolt may be 20 % stronger than its R<sub>m</sub>, the threads overlap as little as the tolerances 6H/6h allow, τ<sub>B</sub> = f<sub>τ</sub>·R<sub>m</sub>, and the factors C<sub>2</sub> and C<sub>3</sub> depend on the strength ratio R<sub>S</sub>. Outer threads of a Heli-Coil or insert use the lowest factor, 0.897. A standard nut of the matching class is designed to outlast its bolt; it is checked with nominal values, the nut dilation factor C<sub>1</sub> and a factor 0.9. Heli-Coil: STI tapped hole major Ø ≈ d + 1.3P. Solid inserts: outer thread entered by the user; the steel insert body is assumed with R<sub>m</sub> = 800 MPa.</li>
             <li><b>Fatigue</b>: endurance limit of the thread σ<sub>ASV</sub> = 0.85(150/d + 45) (rolled before heat treatment) or σ<sub>ASG</sub> = (2 − F<sub>Sm</sub>/F<sub>0.2</sub>)·σ<sub>ASV</sub> (rolled after), for N ≥ 2·10⁶ cycles.</li>
             <li>Limiting surface pressures p<sub>G</sub> are from VDI 2230 table A9 where available; values marked ~ in the material library are typical estimates. Always check with the supplier's data for your exact material and condition.</li>
           </ul>
@@ -595,7 +596,7 @@
       <tr><th scope="row">Slip safety S<sub>G</sub></th><td>1.2 for a steady sideways load, 1.8 if it changes direction.</td></tr>
       <tr><th scope="row">Load introduction n</th><td>0.5 if you do not know. To be careful, also try 1 (more load in the bolt, worst for fatigue) and 0.3 (less clamping left).</td></tr>
       <tr><th scope="row">Outer Ø D<sub>A</sub></th><td>0 if there is plenty of material around the bolt. Otherwise the narrowest width: the flange width, or the distance to the next bolt.</td></tr>
-      <tr><th scope="row">Engagement length</th><td>For a first try: 1·d in steel, 1.25·d in cast iron, 2·d in aluminium. Then look at the thread stripping check.</td></tr>
+      <tr><th scope="row">Engagement length</th><td>First try for class 8.8: 1·d in strong steel (C45), 1.4·d in mild steel (S235), 1.2·d in cast iron, 1.6·d in wrought aluminium, 2·d in die-cast aluminium. Class 12.9 needs up to 1.5 times as much. Then look at the thread stripping check.</td></tr>
       <tr><th scope="row">Surface roughness</th><td>Rz 10–40 µm for normal turned and milled faces.</td></tr>
       <tr><th scope="row">Extra clamp load F<sub>K,min</sub></th><td>0, unless a gasket needs squeezing or a contact must stay closed. Then: the total force needed, divided by the number of bolts.</td></tr>
       <tr><th scope="row">Temperature change ΔT</th><td>Working temperature minus the temperature during assembly. Check the hottest and the coldest case, one after the other.</td></tr>
@@ -795,15 +796,15 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="js/data.js?v=49"></script>
-  <script src="js/calc.js?v=49"></script>
-  <script src="js/presets.js?v=49"></script>
-  <script src="js/guide.js?v=49"></script>
-  <script src="js/drawing.js?v=49"></script>
-  <script src="js/anim.js?v=49"></script>
-  <script src="js/inputs.js?v=49"></script>
-  <script src="js/validation.js?v=49"></script>
-  <script src="js/app.js?v=49"></script>
+  <script src="js/data.js?v=50"></script>
+  <script src="js/calc.js?v=50"></script>
+  <script src="js/presets.js?v=50"></script>
+  <script src="js/guide.js?v=50"></script>
+  <script src="js/drawing.js?v=50"></script>
+  <script src="js/anim.js?v=50"></script>
+  <script src="js/inputs.js?v=50"></script>
+  <script src="js/validation.js?v=50"></script>
+  <script src="js/app.js?v=50"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -816,6 +817,6 @@
       });
     })();
   </script>
-<script src="js/suite.js?v=49" data-tool="bolt"></script>
+<script src="js/suite.js?v=50" data-tool="bolt"></script>
 </body>
 </html>

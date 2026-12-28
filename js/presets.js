@@ -23,10 +23,10 @@
     { id: 'flange', label: 'M10 10.9 bolt + nut, steel flange', s: {} },
     { id: 'al-tapped', label: 'M6 12.9 socket screw into aluminium (tapped)', s: {
       joint: 'tapped', thread: 'M6', cls: '12.9', head: 'shcs', washer: '7089', washerGrade: '300HV', plates: [{ mat: '6082T6', t: 8 }],
-      tapMat: '6082T6', engage: 12, holeFit: 'medium', DA: 16, FAmax: 3, FAmin: 0, FQ: 0.5, muT: 0.15, method: 'tw-test', nu: 0.7 } },
-    { id: 'al-helicoil', label: 'M6 into aluminium with Heli-Coil 1.5d', s: {
+      tapMat: '6082T6', engage: 15, holeFit: 'medium', DA: 16, FAmax: 3, FAmin: 0, FQ: 0.5, muT: 0.15, method: 'tw-test', nu: 0.7 } },
+    { id: 'al-helicoil', label: 'M6 into aluminium with Heli-Coil 2d', s: {
       joint: 'helicoil', thread: 'M6', cls: '10.9', head: 'shcs', washer: '7089', washerGrade: '300HV', plates: [{ mat: '6082T6', t: 8 }],
-      tapMat: '6082T6', hcLen: 1.5, DA: 16, FAmax: 3, FAmin: 0, FQ: 0.5, method: 'tw-test', nu: 0.9 } },
+      tapMat: '6082T6', hcLen: 2, DA: 16, FAmax: 3, FAmin: 0, FQ: 0.5, method: 'tw-test', nu: 0.9 } },
     { id: 'diecast-insert', label: 'M8 into die-cast housing, solid insert M12×1.5', s: {
       joint: 'insert', thread: 'M8', cls: '8.8', head: 'hex', washer: '7089', washerGrade: '200HV', plates: [{ mat: 'S235', t: 10 }],
       tapMat: 'AlSi9Cu3', engage: 12, insD: 12, insP: 1.5, DA: 22, FAmax: 3, FAmin: 0, FQ: 0.5, method: 'tw-test' } },
@@ -62,23 +62,23 @@
       joint: 'tapped', thread: 'M4', cls: 'A2-70', head: 'shcs', washer: '7089', washerGrade: 'A2',
       plates: [{ mat: '6082T6', t: 4 }], tapMat: '6082T6', engage: 8, DA: 10, friction: 'ss-paste', method: 'tw-test',
       FAmax: 0.5, FAmin: 0, FQ: 0, muT: 0.15 } },
-    { id: 'm3-helicoil', label: 'M3 12.9 bracket into magnesium with Heli-Coil 2d', s: {
+    { id: 'm3-helicoil', label: 'M3 12.9 bracket into magnesium with Heli-Coil 3d', s: {
       joint: 'helicoil', thread: 'M3', cls: '12.9', head: 'shcs', washer: '7089', washerGrade: '300HV',
-      plates: [{ mat: 'S235', t: 2 }], tapMat: 'AZ91', hcLen: 2, DA: 9, friction: 'oxide-oil', method: 'tw-test',
+      plates: [{ mat: 'S235', t: 2 }], tapMat: 'AZ91', hcLen: 3, DA: 9, friction: 'oxide-oil', method: 'tw-test',
       FAmax: 0.6, FAmin: 0.2, FQ: 0.05, muT: 0.15, nu: 0.9 } },
     // Electronics enclosures (defence, aerospace): aluminium 5083 / 6061 with stainless wire thread inserts.
     // Short clamp lengths make settling the main concern, so each example shows one way to keep the preload.
-    { id: 'def-m25-cover', label: 'M2.5 A4-80 cover screw, 5083 lid, Heli-Coil 1.5d', s: {
+    { id: 'def-m25-cover', label: 'M2.5 A4-80 cover screw, 5083 lid, Heli-Coil 2d', s: {
       joint: 'helicoil', thread: 'M2.5', cls: 'A4-80', head: 'shcs', washer: '7089', washerGrade: 'A2',
-      plates: [{ mat: '5083', t: 2 }], tapMat: '5083', hcLen: 1.5, DA: 6, rough: 'fine', friction: 'ss-paste',
+      plates: [{ mat: '5083', t: 2 }], tapMat: '5083', hcLen: 2, DA: 6, rough: 'fine', friction: 'ss-paste',
       method: 'tw-test', mode: 'nu', nu: 0.9, FAmax: 0.03, FAmin: 0, FQ: 0, muT: 0.15 } },
     { id: 'def-m3-bracket', label: 'M3 A2-70, 6 mm 6061 module bracket, Heli-Coil 2d, no washer', s: {
       joint: 'helicoil', thread: 'M3', cls: 'A2-70', head: 'shcs', washer: 'none',
       plates: [{ mat: '6061T6', t: 6 }], tapMat: '6061T6', hcLen: 2, DA: 8, rough: 'fine', friction: 'ss-paste',
       method: 'tw-test', mode: 'nu', nu: 0.9, FAmax: 0.03, FAmin: 0, FQ: 0.02, muT: 0.15 } },
-    { id: 'def-m4-lru', label: 'M4 A4-80 LRU flange into 5083 tray, Heli-Coil 1.5d, −55 K', s: {
+    { id: 'def-m4-lru', label: 'M4 A4-80 LRU flange into 5083 tray, Heli-Coil 2d, −55 K', s: {
       joint: 'helicoil', thread: 'M4', cls: 'A4-80', head: 'shcs', washer: '7089', washerGrade: 'A2',
-      plates: [{ mat: '6061T6', t: 6 }], tapMat: '5083', hcLen: 1.5, DA: 10, rough: 'fine', friction: 'ss-paste',
+      plates: [{ mat: '6061T6', t: 6 }], tapMat: '5083', hcLen: 2, DA: 10, rough: 'fine', friction: 'ss-paste',
       method: 'tw-test', mode: 'nu', nu: 0.9, FAmax: 0.1, FAmin: 0, FQ: 0.05, muT: 0.15, dT: -55 } },
     { id: 'def-m4-sleeve', label: 'M4 A2-70 with 10 mm spacer sleeve (lK/d > 3), 6061, −55 K', s: {
       joint: 'helicoil', thread: 'M4', cls: 'A2-70', head: 'shcs', washer: '7089', washerGrade: 'A2',
@@ -94,7 +94,7 @@
       patFz: 30, patXF: 50, patYF: 60, patMx: 1500, patFy: 4, patR: 0.5 } },
     { id: 'pat-joints', label: 'M10 10.9 bracket: through-bolts with nuts + screws tapped into the frame (mixed joint types)', s: {
       joint: 'nut', thread: 'M10', cls: '10.9', head: 'hex', washer: '7089', washerGrade: '300HV', washerNut: true,
-      plates: [{ mat: 'S235', t: 12 }, { mat: 'S235', t: 25 }], rough: 'medium', friction: 'zn-flake', method: 'tw-test',
+      plates: [{ mat: 'S235', t: 12 }, { mat: 'C45', t: 25 }], rough: 'medium', friction: 'zn-flake', method: 'tw-test',
       nu: 0.9, FQ: 0, n: 0.5,
       patOn: true, patType: 'custom', patPts: '0, 0\n120, 0\n0, 60, tapped\n120, 60, tapped\n0, 120\n120, 120', patEdge: 15,
       patFz: 30, patXF: 60, patYF: 60, patMx: 600, patFy: 4, patR: 0.5 } },

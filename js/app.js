@@ -811,10 +811,11 @@
     const s = r.strip;
     const head = '<thead><tr><th class="left">Failure mode</th><th>τ<sub>B</sub> (MPa)</th><th>Shear area (mm²)</th><th>Strength (kN)</th><th>vs. bolt break</th></tr></thead>';
     const rows = s.modes.map(m => `<tr class="${m === s.weakest ? 'hl' : ''}"><td class="left">${m.label}${m === s.weakest ? ' <span class="badge">weakest</span>' : ''}</td><td>${f(m.tau, 0)}</td><td>${f(m.A, 0)}</td><td class="strong">${f(m.F / 1000, 1)}</td><td>${f(m.F / s.Fbreak * 100, 0)} %</td></tr>`).join('') +
-      `<tr><td class="left">Bolt tensile break A<sub>S</sub>·R<sub>m</sub></td><td></td><td>${f(r.g.As, 1)}</td><td class="strong">${f(s.Fbreak / 1000, 1)}</td><td>100 %</td></tr>`;
+      `<tr><td class="left">${s.strict ? 'Strongest bolt breaks: 1.2·A<sub>S</sub>·R<sub>m</sub>' : 'Bolt tensile break A<sub>S</sub>·R<sub>m</sub>'}</td><td></td><td>${f(r.g.As, 1)}</td><td class="strong">${f(s.Fbreak / 1000, 1)}</td><td>100 %</td></tr>`;
     $('#strip').innerHTML = head + '<tbody>' + rows + '</tbody>';
+    $('#strip-note').hidden = !s.strict;
     $('#strip-badge').textContent = 'engagement ' + f(r.Le, 1) + ' mm = ' + f(r.Le / r.g.d, 2) + ' d';
-    $('#strip-hint').innerHTML = (s.LeReq ? 'Engagement length for the parent thread to be as strong as the bolt: <b>' + f(s.LeReq, 1) + ' mm</b> (' + f(s.LeReq / r.g.d, 2) + ' d). ' : '') +
+    $('#strip-hint').innerHTML = (s.LeReq ? 'Engagement length for the threads to outlast the strongest bolt: <b>' + f(s.LeReq, 1) + ' mm</b> (' + f(s.LeReq / r.g.d, 2) + ' d). ' : '') +
       'Bolt length: ' + r.lenInfo.note + ' = ' + f(r.lenInfo.lReq, 1) + ' mm' + (r.lenInfo.lStd ? ' → standard length ' + r.lenInfo.lStd + ' mm.' : '.');
   }
 
@@ -1008,14 +1009,21 @@
       ['<b>M<sub>A</sub> = F<sub>M,max</sub>·K</b>', kN(r.FMmax) + '·' + N(r.Kmin, 3) + ' mm', '<b>' + N(r.MA / 1000, 2) + ' N·m</b>'],
     ]);
     const s = r.strip;
-    const stripRows = [
+    const SL = s.limits;
+    const stripRows = s.strict ? [
+      ['d<sub>min</sub>, D<sub>2,max</sub>, d<sub>2,min</sub>, D<sub>1,max</sub> (bolt thread 6h/6H, smallest overlap)', '', [SL.dmin, SL.D2max, SL.d2min, SL.D1max].map(x => N(x, 3)).join(', ') + ' mm'],
+      ['A<sub>SG,M</sub>/m = π·d<sub>min</sub>·(0.5 + (d<sub>min</sub> − D<sub>2,max</sub>)·tan30°/P) (internal thread)', '', ''],
+      ['A<sub>SG,S</sub>/m = π·D<sub>1,max</sub>·(0.5 + (d<sub>2,min</sub> − D<sub>1,max</sub>)·tan30°/P) (bolt thread)', '', ''],
+      ['m<sub>eff</sub> = engagement − chamfer', N(r.Le, 2) + ' mm', N(s.meff, 2) + ' mm'],
+    ] : [
       ['A<sub>SG,M</sub>/m = π·D·(0.5 + (D − D<sub>2</sub>)·tan30°/P) (internal thread)', '', ''],
       ['A<sub>SG,S</sub>/m = π·D<sub>1</sub>·(0.5 + (d<sub>2</sub> − D<sub>1</sub>)·tan30°/P) (bolt thread)', '', ''],
       ['m<sub>eff</sub> = engagement − chamfer', N(r.Le, 2) + ' mm', N(s.meff, 2) + ' mm'],
     ];
     if (s.C1 !== undefined) stripRows.push(['C<sub>1</sub> = 3.8(s/d) − (s/d)² − 2.61 (nut dilation)', 's/d = ' + N(r.nut.s / g.d, 3), N(s.C1, 3)]);
-    s.modes.forEach(m => stripRows.push(['F = τ<sub>B</sub>·A<sub>SG</sub>·C<sub>3</sub>: ' + m.label, N(m.tau, 0) + '·' + N(m.A, 0) + '·0.9' + (m.key === 'nut' ? '·C<sub>1</sub>' : ''), kN(m.F)]));
-    stripRows.push(['F<sub>B</sub> = A<sub>S</sub>·R<sub>m</sub> (bolt breaks)', N(g.As, 1) + '·' + N(r.bc.Rm, 0), kN(s.Fbreak)]);
+    if (s.RS) stripRows.push(['R<sub>S</sub> (strength ratio of internal and bolt thread)', '', N(s.RS, 3)]);
+    s.modes.forEach(m => stripRows.push(['F = τ<sub>B</sub>·A<sub>SG</sub>·C<sub>' + (s.strict && m.key === 'bolt' ? 2 : 3) + '</sub>: ' + m.label, N(m.tau, 0) + '·' + N(m.A, 0) + '·' + (s.strict ? N(m.C, 3) : '0.9') + (m.key === 'nut' ? '·C<sub>1</sub>' : ''), kN(m.F)]));
+    stripRows.push([s.strict ? 'F<sub>B</sub> = 1.2·A<sub>S</sub>·R<sub>m</sub> (strongest bolt breaks)' : 'F<sub>B</sub> = A<sub>S</sub>·R<sub>m</sub> (bolt breaks)', (s.strict ? '1.2·' : '') + N(g.As, 1) + '·' + N(r.bc.Rm, 0), kN(s.Fbreak)]);
     step('Thread', 'Thread stripping', stripRows, 'The joint should fail by bolt fracture (visible, ductile), not by stripping: weakest thread ≥ F<sub>B</sub>.');
     const NS = r.nasa;
     if (NS) {

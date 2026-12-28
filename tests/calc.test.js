@@ -717,6 +717,24 @@ for (const t of D.threadList()) {
   // the numbers quoted in the Validation section
   ok(n === 315 && worstF < 0.0135 && worstM < 0.0215, `published preload and torque table: ${n} cases, preload within ${(worstF * 100).toFixed(2)} %, torque within ${(worstM * 100).toFixed(2)} %`);
 }
+// ---- strict thread check: strongest bolt, smallest overlap ----
+{
+  const at = o => C.calculate(stateFrom(o));
+  for (const o of [{ joint: 'tapped' }, { joint: 'helicoil' }, { joint: 'insert', insD: 14, insP: 1.5 }]) {
+    const a = at(Object.assign({ thread: 'M10', tapMat: '6082T6', engage: 15 }, o)), need = a.strip.LeReq;
+    near(a.strip.Fbreak, 1.2 * a.g.As * a.bc.Rm, 1e-9, o.joint + ': strongest bolt of the class');
+    near(at(Object.assign({ thread: 'M10', tapMat: '6082T6' }, o, { engage: need, hcLen: need / 10 })).strip.ratio, 1, 1e-6, o.joint + ': the engagement asked for is exactly enough');
+    const L = a.strip.limits;
+    ok(L.dmin < a.g.d && L.D2max > a.g.d2 && L.d2min < a.g.d2 && L.D1max > a.g.D1, o.joint + ': tolerances reduce the overlap');
+  }
+  const nut = at({ joint: 'nut' });
+  near(nut.strip.Fbreak, nut.g.As * nut.bc.Rm, 1e-9, 'standard nuts keep the nominal check'); ok(!nut.strip.strict, 'nut check is not the strict one');
+  // the first-try lengths quoted in Help, class 8.8, and "up to 1.5 times as much" for 12.9
+  for (const [mat, x] of [['C45', 1], ['S235', 1.4], ['GJL250', 1.2], ['6082T6', 1.6], ['AlSi9Cu3', 2]]) for (const t of ['M5', 'M8', 'M12', 'M20']) {
+    const d = +t.slice(1), q = cls => at({ joint: 'tapped', thread: t, cls, tapMat: mat, engage: 2 * d }).strip.LeReq / d;
+    ok(q('8.8') <= x && q('8.8') > x - 0.25, `Help first try ${mat} ${t}: ${q('8.8').toFixed(2)} d`); ok(q('12.9') <= 1.5 * q('8.8'), `Help 12.9 factor ${mat} ${t}`);
+  }
+}
 // ---- published examples B1, B2 and B5 of VDI 2230 ----
 {
   require('../js/validation.js');
@@ -724,9 +742,8 @@ for (const t of D.threadList()) {
   for (const c of globalThis.BJ_VALIDATION.run()) {
     ok(c.valid, 'published example computes: ' + c.id);
     for (const q of c.rows) if (q.tol !== null) ok(Math.abs(q.diff) <= q.tol, `${c.id} ${q.name}: ${q.own} vs published ${q.pub} (${q.diff.toFixed(2)} %, allowed ${q.tol} %)`);
-    // the note on thread engagement says "a quarter to a third shorter"
     const e = c.rows.find(q => q.name === 'Engagement needed');
-    if (e) ok(e.diff < -25 && e.diff > -34, `${c.id} engagement: known difference ${e.diff.toFixed(1)} %`);
+    ok(!e || e.tol !== null, c.id + ': the engagement is compared');
   }
   ok(Object.keys(D.MATERIALS).length === count, 'the validation materials do not stay in the library');
   // cone angle with the real outer diameter and the mean bearing diameter of B1; load factor of tapped joints with δ_PZu

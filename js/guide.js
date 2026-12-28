@@ -34,7 +34,7 @@
     'al-helicoil': 'A wire insert uses the wider outer thread in the aluminium, so the parent thread holds more.',
     'diecast-insert': 'A solid steel insert spreads the load in weak die-cast metal.',
     'm4-alu': 'A stainless screw in aluminium. Note the galling advice and the share of preload lost to settling.',
-    'm3-helicoil': 'Magnesium is soft: a long 2d insert is needed to keep the threads stronger than the 12.9 screw.',
+    'm3-helicoil': 'Magnesium is soft: even a long 3d insert is just too short to outlast the strongest possible 12.9 screw.',
     'maker-pom': 'In plastic the outer thread strips before the bolt breaks, and creep lowers the preload over time.',
     'm4-sheet': 'Two thin sheets make a very short, stiff bolt. See how much preload settling takes away.',
     stainless: 'Stainless on stainless needs paste. Try a dry surface and watch the friction range.',
