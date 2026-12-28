@@ -154,8 +154,18 @@
       target.scrollIntoView({ block: 'start' });
     }));
     renderFixTable();
+    $('#validation-card').addEventListener('toggle', e => { if (e.target.open && !$('#validation').firstChild) renderValidation(); });
     setupTips();
     renderLibs();
+  }
+
+  // Validation: the published examples are calculated when the section is opened
+  function renderValidation() {
+    const num = x => f(x, x < 1 ? 3 : x < 100 ? 2 : 1);
+    $('#validation').innerHTML = window.BJ_VALIDATION.run().map(c => `<h3 class="val-title"><span translate="no">${c.id}</span> <span>${c.title}</span></h3>
+      <div class="table-scroll"><table class="data val-table"><thead><tr><th>Quantity</th><th>Published</th><th>Calculator</th><th>Difference</th></tr></thead><tbody>${c.rows.map(q => `<tr${q.tol === null ? ' class="off"' : ''}>
+        <th scope="row"><span>${q.name}</span> <span class="sym" translate="no">${q.sym}</span></th><td>${num(q.pub)}<small translate="no"> ${q.unit}</small></td><td>${num(q.own)}</td><td>${(q.diff > 0.05 ? '+' : q.diff < -0.05 ? '−' : '') + Math.abs(q.diff).toFixed(1)} %</td></tr>`).join('')}</tbody></table></div>
+      <p class="hint">${c.note}</p>`).join('');
   }
 
   // Help: "what helps" for each check, from the same texts as the design checks table
@@ -915,7 +925,7 @@
       ['β<sub>P</sub> = l<sub>K</sub> / (E<sub>P</sub>·Ī<sub>Bers</sub>)', N(r.lK, 2) + ' / (' + N(r.EP, 0) + '·' + N(EC.IBers, 0) + ')', sci(EC.betaP) + ' 1/(N·mm)'],
       ['δ<sub>P</sub>* = δ<sub>P</sub> + s<sub>sym</sub>²·β<sub>P</sub>', sci(EC.dP) + ' + ' + N(EC.ssym, 1) + '²·β<sub>P</sub>', sci(EC.dPstar) + ' mm/N'],
       ['δ<sub>P</sub>** = δ<sub>P</sub> + s<sub>sym</sub>·a·β<sub>P</sub>', sci(EC.dP) + ' + ' + N(EC.ssym, 1) + '·' + N(EC.a, 1) + '·β<sub>P</sub>', sci(EC.dPss) + ' mm/N'],
-      ['Φ<sub>en</sub>* = n·δ<sub>P</sub>** / (δ<sub>S</sub> + δ<sub>P</sub>*)', N(r.n, 2) + '·' + sci(EC.dPss) + ' / (' + sci(r.res.deltaS) + ' + ' + sci(EC.dPstar) + ')', N(EC.PhiEn, 4)],
+      ['Φ<sub>en</sub>* = n·' + (r.esv ? '(δ<sub>P</sub>** + δ<sub>PZu</sub>)' : 'δ<sub>P</sub>**') + ' / (δ<sub>S</sub> + δ<sub>P</sub>*)', N(r.n, 2) + '·' + (r.esv ? '(' + sci(EC.dPss) + ' + ' + sci(r.res.dPzu) + ')' : sci(EC.dPss)) + ' / (' + sci(r.res.deltaS) + ' + ' + sci(EC.dPstar) + ')', N(EC.PhiEn, 4)],
       ['F<sub>KA</sub> = (F<sub>A,max</sub>·(a·u − s<sub>sym</sub>·u) + M<sub>B</sub>·u) / (I<sub>BT</sub>/A<sub>D</sub> + s<sub>sym</sub>·u)', 'u = ' + N(EC.u, 1) + ' mm' + (EC.uAuto ? ' (c<sub>T</sub>/2)' : '') + ', M<sub>B</sub> = ' + N(EC.MB / 1000, 1) + ' N·m', isFinite(EC.FKA) ? kN(EC.FKA) : '∞'],
       ['σ<sub>SAb</sub>/σ<sub>SA</sub> = 1 + (a/Φ<sub>en</sub>* − s<sub>sym</sub>)·(l<sub>K</sub>/l<sub>ers</sub>)·(E<sub>S</sub>/E<sub>P</sub>)·π·d<sub>S</sub>³/(8·Ī<sub>Bers</sub>)', 'l<sub>ers</sub> = ' + N(EC.lers, 1) + ' mm', EC.bendFactor !== undefined ? N(EC.bendFactor, 2) : '—'],
     ], 'Φ<sub>en</sub>* replaces Φ<sub>n</sub> in R7 to R9, δ<sub>P</sub>* is used for embedding and temperature, F<sub>KA</sub> enters F<sub>K,erf</sub>, and σ<sub>a</sub> in R9 includes the bending factor. Valid only while the joint stays closed (F<sub>KR,min</sub> ≥ F<sub>KA</sub>).');
@@ -949,7 +959,9 @@
       ['tan φ<sub>' + (r.esv ? 'E' : 'D') + '</sub> = ' + (r.esv ? '0.348 + 0.013 ln β<sub>L</sub> + 0.193 ln y' : '0.362 + 0.032 ln(β<sub>L</sub>/2) + 0.153 ln y'), 'β<sub>L</sub> = l<sub>K</sub>/d<sub>W</sub> = ' + N(r.lK / r.dW, 3), N(res.pr.tanPhi, 3) + ' (φ = ' + N(res.pr.phi, 1) + '°)'],
       ['D<sub>A,Gr</sub> = d<sub>W</sub> + w·l<sub>K</sub>·tan φ', N(r.dW, 2) + ' + ' + res.pr.w + '·' + N(r.lK, 1) + '·' + N(res.pr.tanPhi, 3), N(res.pr.DAGr, 1) + ' mm → ' + res.pr.model],
       ['<b>δ<sub>P</sub></b> (cone' + (res.pr.model !== 'cone' ? ' + sleeve' : '') + ' model, d<sub>h</sub> = ' + N(r.dh, 1) + ')', 'VDI 2230 eq. 5.1/' + (res.pr.model === 'cone' ? '40' : '44'), '<b>' + sci(res.deltaP) + ' mm/N</b>'],
-      ['Φ<sub>K</sub> = δ<sub>P</sub> / (δ<sub>S</sub> + δ<sub>P</sub>)', '', N(r.PhiK, 4)],
+      ...(r.esv ? [['δ<sub>PZu</sub> = δ<sub>M</sub> (tapped thread region)', '', sci(r.res.dPzu) + ' mm/N'],
+        ['Φ<sub>K</sub> = (δ<sub>P</sub> + δ<sub>PZu</sub>) / (δ<sub>S</sub> + δ<sub>P</sub>)', '', N(r.PhiK, 4)]]
+        : [['Φ<sub>K</sub> = δ<sub>P</sub> / (δ<sub>S</sub> + δ<sub>P</sub>)', '', N(r.PhiK, 4)]]),
       ['Φ<sub>n</sub> = n·Φ<sub>K</sub>', N(r.n, 2) + '·' + N(r.PhiK, 4), N(r.Phi, 4)],
     ].filter(Boolean));
     const ev = r.emb.values;

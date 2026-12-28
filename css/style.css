@@ -713,3 +713,13 @@ svg .sketch-state.warn { fill: var(--warn); }
 /* Longer labels on the language pages */
 html:not([lang="en"]) .seg-wide button { flex: 1 1 auto; height: auto; min-height: 26px; white-space: normal; line-height: 1.25; overflow: visible; }
 html:not([lang="en"]) .btn:not(.btn-icon) { height: auto; min-height: 32px; }
+
+/* ---------- validation ---------- */
+.val-title { margin: 16px 0 6px; font-size: 14px; }
+.val-table { width: 100%; font-size: 13px; }
+.val-table th[scope="row"] { font-weight: 400; text-align: left; white-space: normal; font-size: 13px; color: var(--text); border-bottom-color: var(--border); }
+@media (max-width: 480px) { .val-table { table-layout: fixed; } .val-table th, .val-table td { padding: 6px 4px !important; overflow-wrap: break-word; } .val-table thead th { white-space: normal; font-size: 11px; } .val-table thead th:first-child { width: 38%; } .val-table td small { display: block; } }
+.val-table td, .val-table thead th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.val-table td small { color: var(--text-3); white-space: nowrap; }
+.val-table .off td:last-child { color: var(--warn); font-weight: 600; }
+#validation-card a { color: var(--accent); }

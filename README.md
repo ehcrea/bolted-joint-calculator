@@ -53,6 +53,15 @@ A browser-based tool for engineers, makers, designers and students to **size and
 
 Values marked ~ are typical estimates and not from VDI 2230: check them against your supplier's data.
 
+## Validation
+
+The *Validation* section of the page calculates three examples of VDI 2230 Part 1 (Annex B) live and shows them next to published results; the tests check every value.
+
+- **B1, B2 and B5**, as recalculated by the independent program [HEXAGON SR1+](https://hexagon.de/rs/vdibspe.htm): highest preload, torque and surface pressure agree within 1 %, bolt resilience within 2.6 % (the program uses E = 210 GPa for the bolt, this calculator 205 GPa)
+- **Preload and torque table** for M4 to M36 after VDI 2230 ([Würth Industrie](https://prueflabor.wuerth-industrie.com/web/media/en/pictures/wuerthindustrie/technikportal/dinokapitel/Kapitel_06_DINO_techn_Teil.pdf)): 315 cases, preload within 1.3 %, torque within 2.1 %, leaving out two torques that look like misprints
+- **Known difference:** the thread engagement needed is a quarter to a third shorter than published, because this calculator uses nominal bolt strength and thread dimensions instead of 1.2·R<sub>m</sub> and the worst tolerances
+- **Not compared yet:** B3 (hollow bolt), B4 (necked-down bolt), bolt patterns, plate flanges, prying and opened joints
+
 ## Scope and limits
 
 - Single bolt with a concentric or eccentric axial load. Bolt patterns use a rigid flange, a flexible flange as a beam along x (rectangular grids) or a Kirchhoff plate (any pattern, rigid or flexible base, joint closed, about ±3 % mesh scatter); prying uses an elastic T-stub formula; an opened eccentric joint uses the tool's own elastic no-tension interface model (not VDI 2230 Annex D), and its bending inertia Ī<sub>Bers</sub> is a simplified estimate
@@ -90,6 +99,7 @@ The tests check the stress areas against ISO 898-1, the permissible preload agai
 | `js/guide.js` | Plain-language check explanations (design checks table and Help) and the example gallery texts |
 | `js/drawing.js` | SVG cross-section, joint diagram, load explorer, example pictures, thread profile, friction chart, torque split |
 | `js/inputs.js` | Input check: no result is shown while a visible field holds a value that makes no sense |
+| `js/validation.js` | Published examples, calculated live and compared |
 | `js/presets.js` | Default design and application examples |
 | `js/app.js` | User interface and calculation steps |
 | `css/style.css` | Styles (shared design system of the ehcrea engineering tools) |

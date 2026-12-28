@@ -55,12 +55,14 @@
     const tanPhiOf = (y) => esv
       ? 0.348 + 0.013 * Math.log(bL) + 0.193 * Math.log(y)
       : 0.362 + 0.032 * Math.log(bL / 2) + 0.153 * Math.log(y);
-    // DA large or not given: iterate y = DA,Gr / dW
+    const DAeff0 = DA > 0 ? DA : Infinity;
     let tanPhi = Math.tan(30 * PI / 180);
     let DAGr = dW + w * lK * tanPhi;
-    const DAeff0 = DA > 0 ? DA : Infinity;
-    for (let i = 0; i < 30; i++) {
-      const y = Math.max(1.0001, Math.min(DAeff0, DAGr) / dW);
+    // y = D'_A / dW with the real outer diameter D'_A, also where the cone does not reach it (checked against VDI 2230
+    // examples B1 and B2). Limited to 10, so that a very large plate does not give an ever wider cone.
+    // Not given: the smallest body that holds the full cone, y = DA,Gr / dW (iterated); this gives the softest parts.
+    for (let i = 0; i < (DA > 0 ? 1 : 30); i++) {
+      const y = Math.max(1.0001, DA > 0 ? Math.min(10, DA / dW) : DAGr / dW);
       tanPhi = Math.max(0.2, tanPhiOf(y));
       DAGr = dW + w * lK * tanPhi;
     }
@@ -859,7 +861,9 @@
 
     // ---- R3: load factor ----
     const n = Math.min(1, Math.max(0, inp.n ?? 0.5));
-    const PhiK = deltaP / (deltaS + deltaP);
+    // tapped thread joints: the tapped region also gives way under the load, δ_PZu = (w − 1)·δ_M (VDI 2230, 2014 and later)
+    const dPzu = esv ? dM : 0;
+    const PhiK = (deltaP + dPzu) / (deltaS + deltaP);
     let Phi = n * PhiK;
 
     // ---- eccentric clamping and loading (VDI 2230 Part 1, joint still closed) ----
@@ -883,7 +887,7 @@
         const betaP = lK / (EP * IBers);                                        // bending resilience of the parts
         const dPstar = deltaP + ssym * ssym * betaP;                            // eccentric clamping
         const dPss = deltaP + ssym * aL * betaP;                                // eccentric loading
-        const PhiEn = n * dPss / (deltaS + dPstar);
+        const PhiEn = n * (dPss + dPzu) / (deltaS + dPstar);
         // bending substitute length of the bolt referred to d_S (bending stiffness ∝ d⁴)
         const r4 = x => Math.pow(g.ds / x, 4);
         const lers = lSK * r4(d) + ls * r4(d) + lGew * r4(g.d3) + lG * r4(g.d3) + lM * r4(d);
@@ -1392,7 +1396,7 @@
       valid: true, status: worst, issues, checks,
       thread: th, g, bc, sz, head, dW, dh, dhb, DKm, nut, washer, wg, nutWasher, layers, plates, lK, lKd, EP, alphaP, DA,
       esv, joint: inp.joint,
-      res: { lSK, ls, lGew, lG, lM, EM, dSK, dShank, dGew, dG, dM, dC, springAlways, deltaS0, deltaS, deltaP, pr },
+      res: { lSK, ls, lGew, lG, lM, EM, dSK, dShank, dGew, dG, dM, dC, springAlways, deltaS0, deltaS, deltaP, dPzu, pr },
       lock, lockKey, lockerUsed, nasa, pat, pry, ecc, FKA, bendFactor, gall,
       n, PhiK, Phi,
       emb: { fZum, nThread, nBear, nInter, nLockExtra, values: ev, shear }, fZ, FZ, FZ0, springStage, dT, dFth, thLoss, thGain,
