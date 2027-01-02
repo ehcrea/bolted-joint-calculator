@@ -35,6 +35,7 @@
         ['Stress in service', 'σ<sub>red,B</sub>', 'MPa', 823, r => r.sigRedB, 1],
         ['Surface pressure', 'p<sub>max</sub>', 'MPa', 738, press, 1],
         ['Engagement needed', 'm<sub>eff</sub>', 'mm', 9.5, engage, 1.5],
+        ['Engagement available', 'm<sub>eff,avail</sub>', 'mm', 14.5, r => r.strip.meff, 0.5],
       ],
       note: 'The piston rod is only 25 mm wide. The calculator assumes a large tapped part, so its load factor is lower.' },
     { id: 'B2', title: 'Rigid coupling, M16 10.9 with nut, sideways load',
@@ -72,17 +73,20 @@
         ['Alternating stress', 'σ<sub>ab</sub>', 'MPa', 12, r => r.sigA, 6],
         ['Surface pressure', 'p<sub>max</sub>', 'MPa', 699, press, 0.5],
         ['Engagement needed', 'm<sub>eff</sub>', 'mm', 18.4, engage, 1.5],
+        ['Engagement available', 'm<sub>eff,avail</sub>', 'mm', 20.0, r => r.strip.meff, 0.5],
       ],
-      note: 'The program uses a slightly different bending body for the load factor, and adds the bending stress to the stress in service. The calculator, like VDI 2230, checks the bending stress in fatigue only.' },
+      note: 'The program uses a slightly different bending body for the load factor, and adds the bending stress to the stress in service. The calculator, like VDI 2230, checks the bending stress in fatigue only.',
+      note2: 'The standard prints 12.5 MPa for the alternating stress. That value comes from a shortcut formula that mixes two bolt diameters. The full calculation, and this calculator with the same bending inertia (101 370 mm⁴), give 10.84 MPa.' },
   ];
 
-  function run() {
+  // over: changed inputs, for the tests
+  function run(over) {
     const D = root.BJ_DATA, base = JSON.parse(JSON.stringify(root.BJ_PRESETS.DEFAULT));
     Object.assign(D.MATERIALS, MATS);
     try {
       return CASES.map(c => {
-        const r = root.BJ_CALC.calculate(Object.assign({}, base, JSON.parse(JSON.stringify(c.s))));
-        return { id: c.id, title: c.title, note: c.note, valid: r.valid,
+        const r = root.BJ_CALC.calculate(Object.assign({}, base, JSON.parse(JSON.stringify(c.s)), over));
+        return { id: c.id, title: c.title, note: c.note, note2: c.note2, valid: r.valid,
           rows: c.rows.map(([name, sym, unit, pub, get, tol]) => { const own = get(r); return { name, sym, unit, pub, own, diff: (own / pub - 1) * 100, tol }; }) };
       });
     } finally { for (const k of Object.keys(MATS)) delete D.MATERIALS[k]; }

@@ -67,7 +67,7 @@
     'S235':     { label: 'Steel S235JR',                  group: 'Steel',     E: 210000, alpha: 11.5e-6, Rm: 360, Rp: 235,  pG: 490,  ftau: 0.6 },
     'E295':     { label: 'Steel E295',                    group: 'Steel',     E: 210000, alpha: 11.5e-6, Rm: 470, Rp: 295,  pG: 710,  ftau: 0.6 },
     'C45':      { label: 'Steel C45 (normalised)',        group: 'Steel',     E: 210000, alpha: 11.5e-6, Rm: 700, Rp: 340,  pG: 770,  ftau: 0.6 },
-    '42CrMo4':  { label: 'Steel 42CrMo4 (QT)',            group: 'Steel',     E: 210000, alpha: 11.5e-6, Rm: 1000, Rp: 750, pG: 850,  ftau: 0.6 },
+    '42CrMo4':  { label: 'Steel 42CrMo4 (QT)',            group: 'Steel',     E: 210000, alpha: 11.5e-6, Rm: 1000, Rp: 750, pG: 1300, ftau: 0.6 }, // pG: table A9, 2015 edition
     '1.4301':   { label: 'Stainless 1.4301 (304)',        group: 'Stainless', E: 200000, alpha: 16e-6,   Rm: 520, Rp: 210,  pG: 630,  ftau: 0.65 },
     '1.4404':   { label: 'Stainless 1.4404 (316L)',       group: 'Stainless', E: 200000, alpha: 16e-6,   Rm: 500, Rp: 200,  pG: 600,  ftau: 0.65, est: true },
     'GJL250':   { label: 'Grey cast iron EN-GJL-250',     group: 'Cast iron', E: 110000, alpha: 10e-6,   Rm: 250, Rp: null,  pG: 850,  ftau: 1.15 },

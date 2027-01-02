@@ -732,6 +732,9 @@ for (const t of D.threadList()) {
   ok(adv.length > 20 && adv.every(k => k.split('=')[0] in DEF), 'every hidden input has a standard value');
   for (const p of P.PRESETS) for (const k of adv) { const key = k.split('=')[0]; if (key in p.s && !k.includes('=')) ok((F.changed(k, Object.assign({}, DEF, p.s), DEF).length > 0) === (JSON.stringify(p.s[key]) !== JSON.stringify(DEF[key])), `basic view shows ${k} of ${p.id} when it is not standard`); }
   ok(F.changed('friction=custom', { friction: 'custom' }, DEF).length === 1 && !F.changed('friction=custom', DEF, DEF).length, 'own friction values are shown');
+  // the class that hides inputs must not hide anything else, such as a validation row with a known difference (class off)
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../css/style.css'), 'utf8');
+  ok(/\.view-off \{ display: none/.test(css) && !/(^|\n)\.off \{[^}]*display: none/.test(css), 'only the basic view hides with view-off');
   // the listed standard values are the real ones
   const txt = Object.fromEntries(std.map(m => [m[1], m[2]]));
   ok(std.every(m => m[1].split(' ').every(k => adv.includes(k))), 'only hidden inputs are listed');
@@ -745,6 +748,29 @@ for (const t of D.threadList()) {
   ok(order.every((x, i) => at(x) > 0 && (!i || at(x) > at(order[i - 1]))), 'results order: checks directly after the verdict and messages');
   ok(/<details class="[^"]*" id="steps-card">/.test(h), 'formulas start folded');
 }
+// ---- bolt bending, settling and thread allowance after the published corrections ----
+{
+  require('../js/validation.js');
+  const V = o => globalThis.BJ_VALIDATION.run(o).find(c => c.id === 'B5').rows, val = (rows, n) => rows.find(q => q.name === n).own;
+  near(val(V({ eccI: 101370 }), 'Alternating stress'), 10.84, 0.002, 'B5: bending with d_S equals the full β_P/β_S calculation, not the printed 12.5 MPa');
+  const ex = { joint: 'nut', eccOn: true, eccC: 60, eccB: 40, eccS: 5, eccA: 12, FAmax: 4, FAmin: 1, FQ: 0 }, at = o => C.calculate(stateFrom(Object.assign({}, ex, o)));
+  const r0 = at({}), rm = at({ eccMB: 20 }), e = rm.ecc;
+  near(r0.FZ, r0.fZ / (r0.res.deltaS + r0.res.deltaP), 1e-9, 'settling uses the centric δ_P, also off-centre');
+  // M_B in the bolt: β_P·M_B·E_S·d_S/(2·l_ers), swinging with the axial load
+  const sMB = m => e.betaP * m * 205000 * rm.g.ds / (2 * e.lers);
+  ok(!(e.open && e.open.atMin && e.open.atMin.open), 'the moment example stays closed');
+  near(rm.sigA - r0.sigA, sMB(20000) * (4 - 1) / 4 / 2, 1e-6, 'bending moment adds to the alternating stress');
+  ok(at({ eccMB: -20 }).sigA !== r0.sigA, 'a moment the other way counts too');
+  near(at({ eccMB: 20, FAmax: 0, FAmin: 0 }).sigA, sMB(20000) / 2, 1e-6, 'a moment alone: between 0 and M_B');
+  // no jump where the joint starts to open
+  const Fo = e.open.FabMin / 1000, near2 = k => at({ eccMB: 20 * k * Fo / 4, FAmax: k * Fo, FAmin: 0, eccOpen: true }).sigA;
+  near(near2(1.0005), near2(0.9995), 0.01, 'alternating stress is continuous at the opening limit');
+  // 2·P for incomplete threads; the bolt thread shears at D_1 of the internal thread, not at d_min
+  const t = at({ joint: 'tapped', eccOn: false, tapMat: 'C45', engage: 15 }), L = t.strip.limits, b = t.strip.modes.find(m => m.key === 'bolt');
+  near(t.strip.meff, 15 - 2 * t.g.P, 1e-9, 'tapped hole: 2·P do not carry');
+  near(b.A / t.strip.meff, Math.PI * L.D1max * (0.5 + (L.d2min - L.D1max) * Math.tan(Math.PI / 6) / t.g.P), 1e-9, 'bolt thread area with D_1');
+}
+
 // ---- strict thread check: strongest bolt, smallest overlap ----
 {
   const at = o => C.calculate(stateFrom(o));
@@ -758,7 +784,7 @@ for (const t of D.threadList()) {
   const nut = at({ joint: 'nut' });
   near(nut.strip.Fbreak, nut.g.As * nut.bc.Rm, 1e-9, 'standard nuts keep the nominal check'); ok(!nut.strip.strict, 'nut check is not the strict one');
   // the first-try lengths quoted in Help, class 8.8, and "up to 1.5 times as much" for 12.9
-  for (const [mat, x] of [['C45', 1], ['S235', 1.4], ['GJL250', 1.2], ['6082T6', 1.6], ['AlSi9Cu3', 2]]) for (const t of ['M5', 'M8', 'M12', 'M20']) {
+  for (const [mat, x] of [['C45', 1.2], ['S235', 1.6], ['GJL250', 1.4], ['6082T6', 1.7], ['AlSi9Cu3', 2.1]]) for (const t of ['M5', 'M8', 'M12', 'M20']) {
     const d = +t.slice(1), q = cls => at({ joint: 'tapped', thread: t, cls, tapMat: mat, engage: 2 * d }).strip.LeReq / d;
     ok(q('8.8') <= x && q('8.8') > x - 0.25, `Help first try ${mat} ${t}: ${q('8.8').toFixed(2)} d`); ok(q('12.9') <= 1.5 * q('8.8'), `Help 12.9 factor ${mat} ${t}`);
   }

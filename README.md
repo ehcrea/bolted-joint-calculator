@@ -60,12 +60,13 @@ The *Validation* section of the page calculates three examples of VDI 2230 Part 
 
 - **B1, B2 and B5**, as recalculated by the independent program [HEXAGON SR1+](https://hexagon.de/rs/vdibspe.htm): highest preload, torque and surface pressure agree within 1 %, bolt resilience within 2.6 % (the program uses E = 210 GPa for the bolt, this calculator 205 GPa)
 - **Preload and torque table** for M4 to M36 after VDI 2230 ([Würth Industrie](https://prueflabor.wuerth-industrie.com/web/media/en/pictures/wuerthindustrie/technikportal/dinokapitel/Kapitel_06_DINO_techn_Teil.pdf)): 315 cases, preload within 1.3 %, torque within 2.1 %, leaving out two torques that look like misprints
-- **Thread engagement** needed in B1 and B5: within 1 %, with 1.2·R<sub>m</sub> for the bolt and the least favourable 6H/6h tolerances
+- **Thread engagement** needed in B1 and B5: within 1 %, with 1.2·R<sub>m</sub> for the bolt, the least favourable 6H/6h tolerances and 2·P for incomplete threads
+- **Known difference:** the standard prints 12.5 MPa for the alternating stress in B5, from a shortcut that mixes d<sub>3</sub> and d<sub>S</sub>; the full calculation gives 10.84 MPa
 - **Not compared yet:** B3 (hollow bolt), B4 (necked-down bolt), bolt patterns, plate flanges, prying and opened joints
 
 ## Scope and limits
 
-- Single bolt with a concentric or eccentric axial load. Bolt patterns use a rigid flange, a flexible flange as a beam along x (rectangular grids) or a Kirchhoff plate (any pattern, rigid or flexible base, joint closed, about ±3 % mesh scatter); prying uses an elastic T-stub formula; an opened eccentric joint uses the tool's own elastic no-tension interface model (not VDI 2230 Annex D), and its bending inertia Ī<sub>Bers</sub> is a simplified estimate
+- Single bolt with a concentric or eccentric axial load. Bolt patterns use a rigid flange, a flexible flange as a beam along x (rectangular grids) or a Kirchhoff plate (any pattern, rigid or flexible base, joint closed, about ±3 % mesh scatter); prying uses an elastic T-stub formula; an opened eccentric joint uses the tool's own elastic no-tension interface model (not VDI 2230 Annex D), and its bending inertia Ī<sub>Bers</sub> is a simplified estimate. A bending moment M<sub>B</sub> enters the alternating stress, but not the small extra bolt tension it causes when s<sub>sym</sub> ≠ 0
 - Clamped parts of different materials are combined with one series modulus in the cone model (VDI 2230 treats each layer separately)
 - The compliance of a soft material around a threaded insert is not included in the bolt resilience
 - Thread stripping in tapped holes and inserts follows VDI 2230 (1.2·R<sub>m</sub>, smallest thread overlap, C<sub>2</sub> and C<sub>3</sub>); the outer threads of Heli-Coils and inserts use the same tolerance formulas as an estimate. Standard nuts are checked with nominal values and simplified factors

@@ -28,8 +28,8 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="../css/style.css?v=53">
-  <link rel="stylesheet" href="../css/suite.css?v=53">
+  <link rel="stylesheet" href="../css/style.css?v=54">
+  <link rel="stylesheet" href="../css/suite.css?v=54">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -244,7 +244,7 @@
             <label><span class="lt">Bolt offset s<sub>sym</sub></span> <span class="u">(mm)</span><input type="number" step="any" data-key="eccS"></label>
             <label><span class="lt">Load line offset a</span> <span class="u">(mm)</span><input type="number" step="any" data-key="eccA"></label>
             <label><span class="lt">Opening edge u <span class="tip" tabindex="0" title="Distance from the centre of the interface to the edge where it opens first. Blank = c_T / 2.">ⓘ</span></span> <span class="u">(mm, blank = c<sub>T</sub>/2)</span><input type="number" step="any" min="0" data-key="eccU" placeholder="auto"></label>
-            <label><span class="lt">Bending moment M<sub>B</sub> <span class="tip" tabindex="0" title="Working bending moment at the interface per bolt, in addition to the eccentric axial load (enters the clamp load against opening).">ⓘ</span></span> <span class="u">(N·m)</span><input type="number" step="any" data-key="eccMB"></label>
+            <label><span class="lt">Bending moment M<sub>B</sub> <span class="tip" tabindex="0" title="Working bending moment at the interface per bolt, in addition to the eccentric axial load. It enters the clamp load against opening and the alternating bolt stress, and is taken to rise and fall with the axial load.">ⓘ</span></span> <span class="u">(N·m)</span><input type="number" step="any" data-key="eccMB"></label>
             <label class="check" style="grid-column:1/-1"><input type="checkbox" data-key="eccOpen"> Opening allowed (rare or static overload) <span class="tip" tabindex="0" title="Accept one-sided opening of the interface. The clamp load against opening F_KA then no longer enters the required preload, and the opening check becomes a warning. Whether opening is allowed or not, once the joint opens the tool uses the opened-joint bolt forces (non-linear, towards the lever law) for the stress and fatigue checks.">ⓘ</span></label>
             <label><span class="lt">Bending inertia Ī<sub>Bers</sub> <span class="tip" tabindex="0" title="Substitute moment of inertia of the clamped parts in bending. Blank = estimate from a cylinder with the same axial resilience as δ_P, limited to I_BT of the interface. This estimate is on the low side (more bolt bending); enter a value from FEA or VDI 2230 Part 1 if you have one.">ⓘ</span></span> <span class="u">(mm⁴, blank = auto)</span><input type="number" step="any" min="0" data-key="eccI" placeholder="auto"></label>
           </div>
@@ -517,6 +517,7 @@
         <summary>Validation: comparison with published examples</summary>
         <div class="notes-body">
           <p>Examples from VDI 2230 Part 1 as recalculated by an independent program (HEXAGON SR1+), next to this calculator. The right-hand values are calculated now, with the version you are using.</p>
+          <p>HEXAGON uses E = 210 GPa for the bolt, this calculator and the standard's own examples 205 GPa. That makes the bolt resilience here about 2.4 % higher and the preload lost to settling up to 2 % different.</p>
           <div id="validation"></div>
           <p><b>Thread engagement:</b> like the source, the calculator assumes the strongest bolt the class allows (1.2·R<sub>m</sub>) and the least favourable thread tolerances. Earlier versions used nominal values and asked for a quarter to a third less engagement.</p>
           <p><b>Preload and torque table:</b> for M4 to M36 in classes 8.8, 10.9 and 12.9 at seven friction values (315 cases), the preload is within 1.3 % and the torque within 2.1 % of a published VDI 2230 table. Two torque values in that table look like misprints and are left out.</p>
@@ -619,7 +620,7 @@
       <tr><th scope="row">Slip safety S<sub>G</sub></th><td>1.2 for a steady sideways load, 1.8 if it changes direction.</td></tr>
       <tr><th scope="row">Load introduction n</th><td>0.5 if you do not know. To be careful, also try 1 (more load in the bolt, worst for fatigue) and 0.3 (less clamping left).</td></tr>
       <tr><th scope="row">Outer Ø D<sub>A</sub></th><td>0 if there is plenty of material around the bolt. Otherwise the narrowest width: the flange width, or the distance to the next bolt.</td></tr>
-      <tr><th scope="row">Engagement length</th><td>First try for class 8.8: 1·d in strong steel (C45), 1.4·d in mild steel (S235), 1.2·d in cast iron, 1.6·d in wrought aluminium, 2·d in die-cast aluminium. Class 12.9 needs up to 1.5 times as much. Then look at the thread stripping check.</td></tr>
+      <tr><th scope="row">Engagement length</th><td>First try for class 8.8: 1.2·d in strong steel (C45), 1.6·d in mild steel (S235), 1.4·d in cast iron, 1.7·d in wrought aluminium, 2.1·d in die-cast aluminium. Class 12.9 needs up to 1.5 times as much. Then look at the thread stripping check.</td></tr>
       <tr><th scope="row">Surface roughness</th><td>Rz 10–40 µm for normal turned and milled faces.</td></tr>
       <tr><th scope="row">Extra clamp load F<sub>K,min</sub></th><td>0, unless a gasket needs squeezing or a contact must stay closed. Then: the total force needed, divided by the number of bolts.</td></tr>
       <tr><th scope="row">Temperature change ΔT</th><td>Working temperature minus the temperature during assembly. Check the hottest and the coldest case, one after the other.</td></tr>
@@ -819,18 +820,18 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="../js/i18n/nl.js?v=53"></script>
-  <script src="../js/i18n.js?v=53"></script>
-  <script src="../js/data.js?v=53"></script>
-  <script src="../js/calc.js?v=53"></script>
-  <script src="../js/presets.js?v=53"></script>
-  <script src="../js/guide.js?v=53"></script>
-  <script src="../js/drawing.js?v=53"></script>
-  <script src="../js/anim.js?v=53"></script>
-  <script src="../js/inputs.js?v=53"></script>
-  <script src="../js/validation.js?v=53"></script>
-  <script src="../js/form.js?v=53"></script>
-  <script src="../js/app.js?v=53"></script>
+  <script src="../js/i18n/nl.js?v=54"></script>
+  <script src="../js/i18n.js?v=54"></script>
+  <script src="../js/data.js?v=54"></script>
+  <script src="../js/calc.js?v=54"></script>
+  <script src="../js/presets.js?v=54"></script>
+  <script src="../js/guide.js?v=54"></script>
+  <script src="../js/drawing.js?v=54"></script>
+  <script src="../js/anim.js?v=54"></script>
+  <script src="../js/inputs.js?v=54"></script>
+  <script src="../js/validation.js?v=54"></script>
+  <script src="../js/form.js?v=54"></script>
+  <script src="../js/app.js?v=54"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -843,6 +844,6 @@
       });
     })();
   </script>
-<script src="../js/suite.js?v=53" data-tool="bolt"></script>
+<script src="../js/suite.js?v=54" data-tool="bolt"></script>
 </body>
 </html>

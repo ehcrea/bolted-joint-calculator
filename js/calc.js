@@ -904,7 +904,9 @@
         const dPstar = deltaP + ssym * ssym * betaP;                            // eccentric clamping
         const dPss = deltaP + ssym * aL * betaP;                                // eccentric loading
         const PhiEn = n * (dPss + dPzu) / (deltaS + dPstar);
-        // bending substitute length of the bolt referred to d_S (bending stiffness ∝ d⁴)
+        // bending substitute length of the bolt referred to d_S (bending stiffness ∝ d⁴). Keep d_S here: with it the bending
+        // factor below equals the full β_P/β_S calculation (B5 with Ī_Bers = 101 370 mm⁴: 10.84 MPa). The printed 12.5 MPa
+        // comes from a shortcut that mixes d_3 and d_S.
         const r4 = x => Math.pow(g.ds / x, 4);
         const lers = lSK * r4(d) + ls * r4(d) + lGew * r4(g.d3) + lG * r4(g.d3) + lM * r4(d);
         ecc = { cT, bT, ssym, a: aL, u, uAuto: !(+inp.eccU > 0), AD, IBT, Aers, Ders, Iers, IBers, IBauto, betaP, dPstar, dPss, PhiEn, PhiCon: n * PhiK, dP: deltaP, lers,
@@ -915,7 +917,7 @@
         if (inp.pryOn) add('info', 'Prying and the eccentric case both describe a bending flange: using both counts the effect twice. Use one of them.');
       }
     }
-    const deltaPe = ecc ? ecc.dPstar : deltaP;   // resilience of the parts for preload changes (eccentric clamping)
+    const deltaPe = ecc ? ecc.dPstar : deltaP;   // resilience of the parts for temperature changes (eccentric clamping)
 
     // ---- R4: preload changes: embedding and temperature ----
     const shear = (+inp.FQ || 0) > 0;
@@ -927,12 +929,13 @@
     const nInter = (esv ? layers.length : layers.length - 1) + nLockExtra;
     const fZum = nThread * ev[0] + nBear * ev[1] + nInter * ev[2];
     const fZ = fZum / 1000;
+    // F_Z = f_Z/(δ_S + δ_P) with the centric δ_P, also for eccentric clamping (published B5: 8 µm/(1.130 + 0.259) = 5756 N).
     // Preload lost to embedding, evaluated at F_M,min (the case that matters for the residual clamp load).
-    const FZ0 = fZ / (deltaS0 + deltaPe);                // without any spring effect
-    let FZ = fZ / (deltaS + deltaPe);
+    const FZ0 = fZ / (deltaS0 + deltaP);                // without any spring effect
+    let FZ = fZ / (deltaS + deltaP);
     let springStage = null;
     if (lock && lock.key === 'conical' && !springAlways) {
-      const stiff = deltaS0 + deltaPe;
+      const stiff = deltaS0 + deltaP;
       const fToFlat = Math.max(0, FMmin - lock.Fflat) * stiff;   // settling taken while the washer is still flat
       if (fZ > fToFlat) {
         FZ = Math.max(0, FMmin - lock.Fflat) + (fZ - fToFlat) / (stiff + dC);
@@ -990,14 +993,21 @@
 
     // ---- R9: fatigue (alternating stress) ----
     // eccentric loading: tension plus bending in the bolt, σ_SAb = [1 + (a/Φ_en* − s_sym)·(l_K/l_ers)·(E_S/E_P)·π·d_S³/(8·Ī_Bers)]·Φ_en*·F_A/A_S
+    // A bending moment M_B rises and falls with the axial load, as in the opened joint below: it moves the load line to
+    // a + M_B/F_A,max. Equation (186) leaves it out (F. Ruoss, hexagon.de/rs/vdi2230f.htm). The small share that s_sym
+    // turns into bolt tension is not modelled; the bending is not reduced for it.
     let bendFactor = 1;
+    const aBend = ecc ? ecc.a + (FAmax > 0 ? ecc.MB / FAmax : 0) : 0;
     if (ecc && Math.abs(Phi) > 1e-9) {
-      bendFactor = 1 + (ecc.a / Phi - ecc.ssym) * (lK / ecc.lers) * (ES / EP) * PI * Math.pow(g.ds, 3) / (8 * ecc.IBers);
+      bendFactor = 1 + (aBend / Phi - ecc.ssym) * (lK / ecc.lers) * (ES / EP) * PI * Math.pow(g.ds, 3) / (8 * ecc.IBers);
       ecc.bendFactor = bendFactor;
       ecc.sigSAbo = bendFactor * Phi * FAmax / g.As; ecc.sigSAbu = bendFactor * Phi * FAmin / g.As;
       ecc.sigSAo = Phi * FAmax / g.As;
     }
     let sigA = Math.abs(bendFactor * Phi * (FAmax - FAmin) / (2 * g.As));
+    // moment without an axial load: it is taken to come and go between 0 and M_B
+    if (ecc && !(FAmax > 0)) sigA = Math.abs(ecc.betaP * ecc.MB * ES * g.ds / (2 * ecc.lers)) / 2;
+    if (ecc) ecc.aBend = aBend;
     const sigASV = 0.85 * (150 / d + 45);
     const F02 = g.As * bc.Rp;
     let FSm = FMmax + Phi * (FAmax + FAmin) / 2;
@@ -1120,7 +1130,10 @@
     // tapped holes and inserts: strength with the smallest overlap that the tolerances allow
     const mode = (key, label, tau, perA, C, meff, offset) => strip.modes.push({ key, label, F: tau * perA * meff * C, tau, A: perA * meff, C, per: tau * perA * C, offset });
     const TL = threadLimits(d, g.P);
+    const MZU = 2 * g.P; // incomplete threads at both ends: 2·P, eq. (213) of VDI 2230-1:2015 (the 2014 edition had 1.2·P)
     const perM = (L, PP) => PI * L.dmin * (0.5 + (L.dmin - L.D2max) * TAN30 / PP);
+    // bolt thread: it shears at the minor diameter D_1 of the internal thread. Eq. (213) prints d_min instead, reported as an
+    // error by A. Kroker (hexagon.de/rs/vdi2230kroker.pdf): keep D_1.
     const perS = PI * TL.D1max * (0.5 + (TL.d2min - TL.D1max) * TAN30 / g.P);
     const ratioRS = tauM => (d * (g.P / 2 + (d - g.d2) * TAN30) * tauM) / (g.D1 * (g.P / 2 + (g.d2 - g.D1) * TAN30) * tauBS);
     if (esv) strip.limits = TL;
@@ -1140,31 +1153,32 @@
       Le = Math.max(0, +inp.engage || 0);
       strip.parent = pm;
       if (inp.joint === 'tapped') {
-        const meff = Math.max(0, Le - g.P);
-        strip.meff = meff;
+        const meff = Math.max(0, Le - MZU);
+        strip.meff = meff; strip.mzu = 2;
         const RS = ratioRS(tauBM);
         strip.RS = RS;
-        mode('parent', 'Internal thread in ' + pm.label, tauBM, perM(TL, g.P), facC3(RS), meff, g.P);
-        mode('bolt', 'Bolt thread', tauBS, perS, facC2(RS), meff, g.P);
+        mode('parent', 'Internal thread in ' + pm.label, tauBM, perM(TL, g.P), facC3(RS), meff, MZU);
+        mode('bolt', 'Bolt thread', tauBS, perS, facC2(RS), meff, MZU);
       } else if (inp.joint === 'helicoil') {
         // STI tapped hole for the coil: major diameter about d + 1.3 P, same pitch
         const dO = d + 1.299 * g.P, PO = g.P;
         const meffO = Math.max(0, Le - 0.5 * PO);
         const meffI = Math.max(0, Le - 0.5 * g.P);
-        strip.dO = dO; strip.PO = PO; strip.meff = meffI; strip.meffO = meffO;
+        strip.dO = dO; strip.PO = PO; strip.meff = meffI; strip.meffO = meffO; strip.mzu = 0.5;
         mode('parent', 'STI thread in ' + pm.label + ' (coil outer flanks)', tauBM, perM(threadLimits(dO, PO), PO), 0.897, meffO, 0.5 * PO);
         mode('bolt', 'Bolt thread in the coil', tauBS, perS, 0.897, meffI, 0.5 * g.P);
       } else {
         const dO = +inp.insD > d ? +inp.insD : d + 4;
         const PO = +inp.insP > 0 ? +inp.insP : 1.5;
         const meffO = Math.max(0, Le - PO);
-        const meffI = Math.max(0, Le - g.P);
+        const meffI = Math.max(0, Le - MZU);
+        strip.mzu = 2;
         const tauIns = 0.6 * 800; // steel insert body
         strip.dO = dO; strip.PO = PO; strip.meff = meffI; strip.meffO = meffO;
         const RS = ratioRS(tauIns);
         mode('parent', 'Outer thread M' + fmtN(dO) + '×' + fmtN(PO) + ' in ' + pm.label, tauBM, perM(threadLimits(dO, PO), PO), 0.897, meffO, PO);
-        mode('insert', 'Inner thread of the steel insert', tauIns, perM(TL, g.P), facC3(RS), meffI, g.P);
-        mode('bolt', 'Bolt thread in the insert', tauBS, perS, facC2(RS), meffI, g.P);
+        mode('insert', 'Inner thread of the steel insert', tauIns, perM(TL, g.P), facC3(RS), meffI, MZU);
+        mode('bolt', 'Bolt thread in the insert', tauBS, perS, facC2(RS), meffI, MZU);
       }
     }
     const weakest = strip.modes.reduce((a, b) => (b.F < a.F ? b : a));
