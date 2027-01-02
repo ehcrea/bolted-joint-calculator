@@ -52,6 +52,8 @@ A browser-based tool for engineers, makers, designers and students to **size and
 | Locking elements | Split lock washers, conical spring washers (size, free height, flat load), wedge-locking washer pairs: typical catalogue values |
 | Tightening | Yield- and angle-controlled, ultrasonic, hydraulic tensioner, torque wrench, power tool, impact wrench (VDI 2230 table A8) |
 
+**Own values:** own materials (up to eight), an own bolt strength, and own pitch, head or nut dimensions can be entered. They are stored in the browser with the design and in copied links, and the result lists them.
+
 Values marked ~ are typical estimates and not from VDI 2230: check them against your supplier's data.
 
 ## Validation

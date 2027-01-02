@@ -108,7 +108,7 @@
   // cover both A2 and A4 grades).
   function normClass(t) {
     const u = String(t).toUpperCase().replace(',', '.');
-    const alias = { 'A4-50': 'A2-50', 'A4-70': 'A2-70', 'A2-80': 'A4-80', 'TI5': 'Ti5', 'TI-5': 'Ti5', 'GR5': 'Ti5' };
+    const alias = { 'A4-50': 'A2-50', 'A4-70': 'A2-70', 'A2-80': 'A4-80', 'TI5': 'Ti5', 'TI-5': 'Ti5', 'GR5': 'Ti5', 'OWN': 'own' };
     const k = alias[u] || u;
     return D.BOLT_CLASSES[k] ? k : null;
   }
@@ -613,6 +613,7 @@
     if (+inp.engage > 0) o.engage = +inp.engage * f;
     if (inp.holeFit === 'custom' && +inp.dhCustom > 0) o.dhCustom = +inp.dhCustom * f;
     if (f !== 1) { o.insD = ''; o.insP = ''; }
+    if (size !== findThread(inp.thread).id) o.ownDim = false;   // own dimensions belong to the main thread
     if (inp.mode === 'torque') o.mode = 'nu';
     if (joint && joint !== inp.joint) Object.assign(o, jointParts(inp, joint, d1));
     if (o.joint === 'helicoil') o.engage = (parseFloat(inp.hcLen) || 1.5) * d1;
@@ -738,18 +739,22 @@
       if (!pat.sameBolt && pat.FQmax > 0 && pat.FAmax > 0) add('info', 'Bolt pattern: the highest tension (bolt ' + pat.critA.i + ') and the highest shear (bolt ' + pat.critQ.i + ') are on different bolts. Both maxima are applied to one bolt, which is conservative.');
       if (pat.method === 'centroid' && pat.compression && pat.Mb > 0) add('info', 'Bolt pattern: bending is taken about the bolt-group centroid, which assumes the joint stays closed (check that the residual clamp load stays positive). For a joint that may open, or for ultimate loads, use the heel model.');
     }
-    const th = findThread(inp.thread);
+    const own = k => (inp.ownDim && +inp[k] > 0 ? +inp[k] : 0);   // own bolt dimensions; empty = standard
+    const th0 = findThread(inp.thread), P0 = own('dimP');
+    const th = P0 ? Object.assign({}, th0, { P: P0, label: 'M' + fmtN(th0.d) + ' × ' + fmtN(P0) }) : th0;
     const g = threadGeometry(th.d, th.P);
     const d = g.d;
     const sz = D.SIZES[d];
     const bc = boltClass(inp.cls, d);
     const ES = bc.E;
     const esv = inp.joint !== 'nut';
-    const head = inp.head === 'shcs' ? sz.shcs : sz.hex;
+    const sized = (o, dw) => (dw ? Object.assign({}, o, { dw, own: true }, o.s ? { s: Math.max(o.s, dw) } : { dk: Math.max(o.dk, dw) }) : o);
+    const head = sized(inp.head === 'shcs' ? sz.shcs : sz.hex, own('dimDw'));
     const dW = head.dw;
     const holeIdx = { fine: 0, medium: 1, coarse: 2 }[inp.holeFit] ?? 1;
     const dh = inp.holeFit === 'custom' && inp.dhCustom > d ? +inp.dhCustom : sz.hole[holeIdx];
-    const nut = sz.hex; // ISO 4032 nut
+    let nut = esv ? sz.hex : sized(sz.hex, own('dimNutDw')); // ISO 4032 nut
+    if (!esv && own('dimNutM')) nut = Object.assign({}, nut, { m: own('dimNutM'), own: true });
 
     // ---- prying of a T-stub or angle flange (Douty & McGuire elastic formula, as in Kulak, Fisher & Struik) ----
     //   Q/T = (1/2 − w·t⁴/(30·a·b²·A_b)) / ((a/b)·(a/(3b) + 1) + w·t⁴/(6·a·b²·A_b)),   a ≤ 1.25·b
@@ -827,6 +832,8 @@
     // ---- R1: tightening factor (input) ----
     // ---- R5 / R13: assembly preload and tightening torque (independent of the resilience) ----
     const dhb = lock ? lock.d1 : washer ? washer[0] : dh;   // bore under the head bearing face
+    if (!(dW > Math.max(dh, dhb))) return { valid: false, issues: [{ level: 'error', text: 'The head must be wider than the hole: its bearing diameter is ' + fmtN(dW, 2) + ' mm, the hole ' + fmtN(Math.max(dh, dhb), 2) + ' mm.' }] };
+    if (!esv && !(nut.dw > (nutWasher ? washer[0] : dh))) return { valid: false, issues: [{ level: 'error', text: 'The nut must be wider than the hole: its bearing diameter is ' + fmtN(nut.dw, 2) + ' mm, the hole ' + fmtN(nutWasher ? washer[0] : dh, 2) + ' mm.' }] };
     const DKm = (dW + dhb) / 2;
     const Kmin = torqueK(g, muGmin, muKmin, DKm);
     const Kmax = torqueK(g, muGmax, muKmax, DKm);
@@ -1311,6 +1318,13 @@
     // ---- galling (cold welding of the threads during tightening) ----
     const gall = gallingCheck();
     if (gall) add(gall.level, gall.text);
+    // own values: shown with the result, so that a printout says what it is based on
+    const MPA = ' MPa', ownUsed = new Map();
+    for (const m of plates.map(p => p.m).concat(strip.parent || [])) if (m.own) ownUsed.set(m.label, m);
+    for (const m of ownUsed.values()) add('info', 'Values you entered for ' + m.label + ': E = ' + fmtN(m.E / 1000, 1) + ' GPa, α = ' + fmtN(m.alpha * 1e6, 1) + '·10⁻⁶/K, R<sub>m</sub> = ' + fmtN(m.Rm, 0) + MPA + (m.Rp === null ? '' : ', R<sub>p</sub> = ' + fmtN(m.Rp, 0) + MPA) + ', p<sub>G</sub> = ' + fmtN(m.pG, 0) + MPA + ', τ<sub>B</sub> = ' + fmtN(m.ftau * m.Rm, 0) + MPA + '. Check the values against the data sheet.');
+    if (bc.own) add('info', 'Values you entered for ' + bc.label + ': R<sub>m</sub> = ' + fmtN(bc.Rm, 0) + MPA + ', R<sub>p0.2</sub> = ' + fmtN(bc.Rp, 0) + MPA + ', E = ' + fmtN(bc.E / 1000, 1) + ' GPa, α = ' + fmtN(bc.alpha * 1e6, 1) + '·10⁻⁶/K. Check the values against the data sheet.');
+    const dims = [[P0, 'P = ' + fmtN(P0, 3)], [own('dimDw'), 'd<sub>W</sub> = ' + fmtN(dW, 2)]].concat(esv ? [] : [[own('dimNutDw'), 'd<sub>WN</sub> = ' + fmtN(nut.dw, 2)], [own('dimNutM'), 'm<sub>N</sub> = ' + fmtN(nut.m, 2)]]).filter(x => x[0]).map(x => x[1]);
+    if (dims.length) add('info', 'Own bolt dimensions (mm): ' + dims.join(', ') + '. Everything else is the standard size.');
     if (DA > 0 && DA < dW) add('warn', 'D<sub>A</sub> is smaller than the head bearing diameter; the clamped part is treated as a sleeve.');
     // Clamp length ratio: a short, stiff bolt stretches little, so settling of a few µm costs much of the preload.
     // Common design rule (e.g. semiconductor equipment, vibration-loaded joints): l_K/d >= 3.

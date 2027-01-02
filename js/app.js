@@ -5,7 +5,7 @@
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const f = (x, d) => C.fmtN(x, d);
-  const STORE = 'bolt.state';
+  const STORE = 'bolt.state', MAX_OWN = 8;
   const clone = o => JSON.parse(JSON.stringify(o));
 
   const VIEW = 'bolt.view';
@@ -20,12 +20,24 @@
   let kept = new Set();  // basic view: inputs that stay visible while they are edited
 
   // ---------------- state ----------------
+  // A link or the browser's storage can hold anything: no text from there may become part of the page as HTML.
+  // (function declarations: the saved design is loaded before this line runs)
+  function plain(t) { return String(t).replace(/[<>"`&]/g, ''); }
+  function clean(v) { return (typeof v === 'string' ? plain(v) : Array.isArray(v) ? v.map(clean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)])) : v); }
+  function restore(raw) {
+    const s = Object.assign(clone(PR.DEFAULT), clean(raw));
+    s.plates = (Array.isArray(s.plates) ? s.plates : []).filter(p => p && typeof p === 'object').slice(0, 5).map(p => ({ mat: String(p.mat), t: +p.t || 0 }));
+    if (!s.plates.length) s.plates = clone(PR.DEFAULT.plates);
+    s.ownMats = (Array.isArray(s.ownMats) ? s.ownMats : []).filter(m => m && /^own\d{1,4}$/.test(m.id)).slice(0, MAX_OWN);
+    if (!['steel', 'stainless', 'titanium'].includes(s.clsKind)) s.clsKind = 'steel';
+    return s;
+  }
   function loadState() {
     const fromHash = decodeHash();
-    if (fromHash) return Object.assign(clone(PR.DEFAULT), fromHash);
+    if (fromHash) return restore(fromHash);
     try {
       const s = JSON.parse(localStorage.getItem(STORE) || 'null');
-      if (s && typeof s === 'object') return Object.assign(clone(PR.DEFAULT), s);
+      if (s && typeof s === 'object') return restore(s);
     } catch (e) { /* ignore */ }
     return clone(PR.DEFAULT);
   }
@@ -41,10 +53,9 @@
   function opt(sel, items) { sel.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); }
   function setup() {
     opt($('#thread'), D.threadList().map(t => [t.id, t.label]));
-    opt($('#cls'), Object.entries(D.BOLT_CLASSES).map(([k, v]) => [k, v.label]));
+    opt($('#cls'), Object.entries(D.BOLT_CLASSES).map(([k, v]) => [k, v.label]).concat([['own', 'Own strength…']]));
     opt($('#washerGrade'), Object.entries(D.WASHER_GRADES).map(([k, v]) => [k, v.label]));
     opt($('#rough'), Object.entries(D.EMBEDDING).map(([k, v]) => [k, v.label]));
-    opt($('#tapMat'), matOptions());
     opt($('#hcLen'), D.HELICOIL_LENGTHS.map(x => [x, x + ' × d']));
     opt($('#friction'), Object.entries(D.FRICTION).map(([k, v]) => [k, v.label + (v.est ? ' ~' : '')]));
     opt($('#lock'), Object.entries(D.LOCKING).map(([k, v]) => [k, v.label]));
@@ -56,11 +67,17 @@
       el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
         const k = el.dataset.key;
         if (el.type === 'checkbox') state[k] = el.checked;
+        else if (k === 'tapMat' && el.value === 'new') state.tapMat = addOwn(state.tapMat);
+        else if (k === 'cls' && el.value === 'own') { copyClass(); state.cls = 'own'; }
+        else if (el.type === 'text') state[k] = plain(el.value).slice(0, 40);
         else if (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') state[k] = el.value;
         else state[k] = el.value === '' ? '' : parseFloat(el.value);
         if (/^mu[GK](min|max)$/.test(k) && state.friction !== 'custom') { copyFriction(); state.friction = 'custom'; state[k] = el.value === '' ? '' : parseFloat(el.value); }
         if (k === 'friction') copyFriction();
-        if (k === 'thread') adaptToThread();
+        if (k === 'thread') {
+          if (state.ownDim && [state.dimP, state.dimDw, state.dimNutDw, state.dimNutM].some(v => +v > 0)) { state.ownDim = false; toast('Own dimensions switched off: they belong to the previous thread.'); }
+          adaptToThread();
+        }
         if (k === 'hcLen') state.hcLen = parseFloat(el.value);
         update(el);
       });
@@ -282,7 +299,7 @@
     $('#lesson-undo').addEventListener('click', () => step(hist.undo()));
     $('#reset').addEventListener('click', () => {
       leaveField();
-      state = clone(PR.DEFAULT); lesson = '';
+      state = Object.assign(clone(PR.DEFAULT), { ownMats: state.ownMats }); lesson = '';
       if (update()) toast('Inputs reset. Undo brings them back.');
       showLesson();
     });
@@ -302,7 +319,8 @@
     const p = PR.PRESETS.find(x => x.id === id);
     if (!p) return;
     // keep the aerospace check settings (section 7) when switching examples
-    const keepNasa = Object.fromEntries(Object.keys(PR.DEFAULT).filter(k => /^n[A-Z]|^nasa$/.test(k)).map(k => [k, state[k]]));
+    // and the own materials: they are a small library of the user
+    const keepNasa = Object.fromEntries(Object.keys(PR.DEFAULT).filter(k => /^n[A-Z]|^nasa$|^ownMats$/.test(k)).map(k => [k, state[k]]));
     state = Object.assign(clone(PR.DEFAULT), clone(p.s), keepNasa);
     if (dialog) dialog.close();
     leaveField();
@@ -475,9 +493,55 @@
   function drawSection(r) { $('#section').innerHTML = DR.jointSection(r, { headType: state.head, narrow: isNarrow() }); }
 
   function matOptions() {
-    const groups = {};
-    for (const [k, m] of Object.entries(D.MATERIALS)) (groups[m.group] = groups[m.group] || []).push([k, m.label + (m.est ? ' ~' : '')]);
-    return Object.values(groups).flat();
+    const groups = {}, own = [];
+    for (const [k, m] of Object.entries(D.MATERIALS)) (m.own ? own : groups[m.group] = groups[m.group] || []).push([k, m.label + (m.est ? ' ~' : '')]);
+    return Object.values(groups).flat().concat(own, state.ownMats.length < MAX_OWN ? [['new', 'Own material…']] : []);
+  }
+
+  // ---------------- own materials and bolt strength ----------------
+  const openOwn = new Set();   // materials whose values are unfolded
+  const r4 = x => +(+x).toPrecision(4);
+  // a new entry gets a name in the language of the page; from then on it is the user's text
+  const OWN_NAME = { de: ['Eigener Werkstoff', 'Eigene Festigkeit'], nl: ['Eigen materiaal', 'Eigen sterkte'], tr: ['Kendi malzemem', 'Kendi dayanımım'] }[document.documentElement.lang] || ['Own material', 'Own strength'];
+  function addOwn(from) {
+    const m = D.MATERIALS[from] || D.MATERIALS.S235, src = state.ownMats.find(o => o.id === from);
+    const n = Math.max(0, ...state.ownMats.map(o => +o.id.slice(3))) + 1, id = 'own' + n;
+    state.ownMats.push({ id, name: OWN_NAME[0] + ' ' + n, base: src ? src.base : D.MATERIALS[from] ? from : 'S235',
+      E: r4(m.E / 1000), alpha: r4(m.alpha * 1e6), Rm: m.Rm, Rp: m.Rp === null || m.Rp === undefined ? '' : m.Rp, pG: m.pG, tauB: Math.round(m.ftau * m.Rm) });
+    openOwn.add(id);
+    return id;
+  }
+  // start from the class that was selected, unless own values were entered before
+  function copyClass() {
+    if (state.clsRm !== '') return;
+    const c = C.boltClass(state.cls, C.findThread(state.thread).d);
+    Object.assign(state, { clsName: OWN_NAME[1], clsKind: c.titanium ? 'titanium' : c.stainless ? 'stainless' : 'steel', clsRm: c.Rm, clsRp: c.Rp, clsE: r4(c.E / 1000), clsAl: r4(c.alpha * 1e6) });
+  }
+  const OWN_FIELDS = [['E', 'Elastic modulus E', 'GPa'], ['alpha', 'Thermal expansion α', '10⁻⁶/K'], ['Rm', 'Tensile strength R<sub>m</sub>', 'MPa'], ['Rp', 'Yield strength R<sub>p0.2</sub>', 'MPa'], ['pG', 'Limiting pressure p<sub>G</sub>', 'MPa'], ['tauB', 'Shear strength τ<sub>B</sub>', 'MPa']];
+  function renderOwn() {
+    const box = $('#own-mats');
+    box.innerHTML = state.ownMats.map(m => {
+      const used = IN.ownUsed(state, m.id), base = D.MATERIALS[m.base] || D.MATERIALS.S235;
+      return `<details class="own-mat" data-id="${m.id}"${openOwn.has(m.id) ? ' open' : ''}>
+        <summary><span translate="no">${m.name || m.id}</span> <small>${used ? 'in use' : 'not used'}</small></summary>
+        <div class="own-body"><label>Name<input type="text" maxlength="40" data-o="name" value="${m.name}"></label>
+        <div class="grid2">${OWN_FIELDS.map(([k, t, u]) => `<label><span class="lt">${t}</span> <span class="u">(${u})</span><input type="number" step="any" min="0" data-o="${k}" value="${m[k]}"></label>`).join('')}</div>
+        <p class="hint"><span>Copied from:</span> <span>${base.label}</span></p>
+        <p class="hint">Replace every value with the one from the data sheet. Without a yield strength the material counts as brittle. Notes on creep and galling follow the material it was copied from.</p>
+        <p class="hint"><span>Name in part stacks:</span> <code translate="no">${m.id}</code></p>
+        <button type="button" class="btn btn-small" data-o="del"${used ? ' disabled' : ''}>Delete this material</button></div></details>`;
+    }).join('');
+    $$('.own-mat', box).forEach(d => {
+      const m = state.ownMats.find(o => o.id === d.dataset.id);
+      d.addEventListener('toggle', () => { if (d.open) openOwn.add(m.id); else openOwn.delete(m.id); });
+      $$('input', d).forEach(el => el.addEventListener('input', () => {
+        const k = el.dataset.o;
+        m[k] = k === 'name' ? plain(el.value) : el.value === '' ? '' : parseFloat(el.value);
+        if (k === 'name') $('summary span', d).textContent = m.name || m.id;
+        update(el);
+      }));
+      $('[data-o="del"]', d).addEventListener('click', () => { state.ownMats = state.ownMats.filter(o => o !== m); openOwn.delete(m.id); update(); });
+    });
   }
 
   function bindSeg(sel, key, after) {
@@ -506,6 +570,7 @@
 
   // ---------------- form sync ----------------
   function syncForm(skipPlates) {
+    opt($('#tapMat'), matOptions());
     $$('[data-key]', $('#form')).forEach(el => {
       const v = state[el.dataset.key];
       if (el.type === 'checkbox') el.checked = !!v;
@@ -518,6 +583,7 @@
     }
     const esv = state.joint !== 'nut';
     const show = {
+      'own-cls': state.cls === 'own', 'own-dim': !!state.ownDim, 'own-nut': !!state.ownDim && !esv,
       washer: state.washer !== 'none',
       'washer-nut': state.washer !== 'none' && !esv,
       'dh-custom': state.holeFit === 'custom',
@@ -555,14 +621,14 @@
     box.innerHTML = state.plates.map((p, i) => `
       <div class="plate-row" data-i="${i}">
         <span class="plate-no">${i + 1}</span>
-        <label><span class="sr-only">Material of part ${i + 1}</span><select data-p="mat">${mats.map(([k, t]) => `<option value="${k}"${k === p.mat ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label><span class="sr-only">Material of part ${i + 1}</span><select data-p="mat">${mats.map(([k, t]) => `<option value="${k}"${k === p.mat ? ' selected' : ''}${/^own/.test(k) ? ' translate="no"' : ''}>${t}</option>`).join('')}</select></label>
         <label class="t"><span class="sr-only">Thickness of part ${i + 1} (mm)</span><input type="number" step="any" min="0" data-p="t" value="${p.t}"></label>
         <span class="u">mm</span>
         <button type="button" class="btn btn-icon" data-p="del" title="Remove part" aria-label="Remove part ${i + 1}"${state.plates.length <= 1 ? ' disabled' : ''}>✕</button>
       </div>`).join('');
     $$('.plate-row', box).forEach(row => {
       const i = +row.dataset.i;
-      $('[data-p="mat"]', row).addEventListener('change', e => { state.plates[i].mat = e.target.value; update(); });
+      $('[data-p="mat"]', row).addEventListener('change', e => { state.plates[i].mat = e.target.value === 'new' ? addOwn(state.plates[i].mat) : e.target.value; update(); });
       $('[data-p="t"]', row).addEventListener('input', e => { state.plates[i].t = parseFloat(e.target.value) || 0; update(e.target); });
       $('[data-p="del"]', row).addEventListener('click', () => { state.plates.splice(i, 1); update(); });
     });
@@ -581,8 +647,10 @@
     const isNew = hist.record({ s: JSON.stringify(state), lesson }, typed);
     if (isNew) $('#lesson-undo').hidden = true;
     $('#undo').disabled = !hist.canUndo; $('#redo').disabled = !hist.canRedo;
+    D.setOwn(state);
     syncView();
     syncForm(!!(focusEl && focusEl.dataset && focusEl.dataset.p));
+    if (!(focusEl && focusEl.dataset.o)) renderOwn();
     // wrong values stop here: the engine would quietly replace them with its own
     const wrong = IN.errors(state, $$('input[data-key]', $('#form')).filter(el => el.validity.badInput).map(el => el.dataset.key));
     markFields(wrong);
@@ -601,13 +669,14 @@
     return isNew;
   }
   // ---------------- wrong inputs: mark the field and say why ----------------
-  const fieldOf = key => (key.startsWith('plate-') ? $('.plate-row[data-i="' + key.slice(6) + '"] [data-p="t"]') : $('[data-key="' + key + '"]', $('#form')));
+  const fieldOf = key => (/^own\d+-/.test(key) ? $('.own-mat[data-id="' + key.split('-')[0] + '"] [data-o="' + key.split('-')[1] + '"]') : key.startsWith('plate-') ? $('.plate-row[data-i="' + key.slice(6) + '"] [data-p="t"]') : $('[data-key="' + key + '"]', $('#form')));
   function markFields(list) {
     $$('.field-err', $('#form')).forEach(e => e.remove());
     $$('input.bad', $('#form')).forEach(el => { el.classList.remove('bad'); el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); });
     for (const { key, text } of list) {
       const el = fieldOf(key), msg = document.createElement('span');
       msg.className = 'field-err'; msg.id = 'err-' + key; msg.textContent = text;
+      if (el.closest('.own-mat')) el.closest('.own-mat').open = true;
       el.classList.add('bad'); el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', msg.id);
       (el.closest('.plate-row') || el.closest('label')).appendChild(msg);
     }
@@ -623,6 +692,7 @@
       const b = e.target.closest('[data-field]');
       if (!b) return;
       const el = fieldOf(b.dataset.field);
+      if (el.closest('.own-mat')) el.closest('.own-mat').open = true;
       el.scrollIntoView({ block: 'center' });
       el.focus({ preventScroll: true });
     });
@@ -652,7 +722,7 @@
     hero.classList.remove('invalid');
     $('#hero-value').innerHTML = f(r.MA / 1000, r.MA < 10000 ? 2 : 1) + ' <span class="unit">N·m</span>';
     $('#hero-sub').innerHTML = (state.mode === 'torque' ? 'Given torque' : 'Torque for ν = ' + f(r.nu * 100, 0) + ' % at μ<sub>G,min</sub> = ' + f(r.muGmin, 2) + ', μ<sub>K,min</sub> = ' + f(r.muKmin, 2)) +
-      ' · ' + r.thread.label + ' ' + r.bc.key + ' · ' + r.meth.label + ' (α<sub>A</sub> = ' + f(r.aA, 2) + ')';
+      ' · ' + r.thread.label + ' ' + (r.bc.own ? r.bc.label : r.bc.key) + ' · ' + r.meth.label + ' (α<sub>A</sub> = ' + f(r.aA, 2) + ')';
     const side = [
       ['Lowest preload', 'F<sub>M,min</sub>', f(r.FMmin / 1000, Math.abs(r.FMmin) < 10000 ? 2 : 1) + ' kN'],
       ['Highest preload', 'F<sub>M,max</sub>', f(r.FMmax / 1000, Math.abs(r.FMmax) < 10000 ? 2 : 1) + ' kN'],
@@ -1024,7 +1094,7 @@
       ['d<sub>S</sub> = (d<sub>2</sub> + d<sub>3</sub>) / 2', '(' + N(g.d2, 3) + ' + ' + N(g.d3, 3) + ') / 2', N(g.ds, 3) + ' mm'],
       ['A<sub>S</sub> = π/4 · d<sub>S</sub>²', 'π/4 · ' + N(g.ds, 3) + '²', N(g.As, 2) + ' mm²'],
       ['A<sub>d3</sub> = π/4 · d<sub>3</sub>²', '', N(g.Ad3, 2) + ' mm²'],
-      ['R<sub>p0.2</sub>, R<sub>m</sub> (' + r.bc.key + ')', '', N(r.bc.Rp, 0) + ', ' + N(r.bc.Rm, 0) + ' MPa'],
+      ['R<sub>p0.2</sub>, R<sub>m</sub> (' + (r.bc.own ? r.bc.label : r.bc.key) + ')', '', N(r.bc.Rp, 0) + ', ' + N(r.bc.Rm, 0) + ' MPa'],
     ]);
     step('R1', 'Tightening factor', [
       ['α<sub>A</sub> = F<sub>M,max</sub> / F<sub>M,min</sub>', r.meth.label + ' (VDI 2230 table A8: ' + r.meth.range + ')', N(r.aA, 2)],
@@ -1248,7 +1318,7 @@
   // a link replaced the design that was saved here: Undo brings it back
   if (openedLink && savedBefore) {
     try {
-      const old = Object.assign(clone(PR.DEFAULT), JSON.parse(savedBefore));
+      const old = restore(JSON.parse(savedBefore));
       hist.before({ s: JSON.stringify(old), lesson: '' });
       $('#undo').disabled = !hist.canUndo;
     } catch (e) { /* unreadable: nothing to bring back */ }

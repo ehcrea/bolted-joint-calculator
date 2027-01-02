@@ -186,7 +186,22 @@
     return list;
   }
 
+  // The user's own materials and bolt strength (part of the design) take part like library entries, under the keys
+  // own1, own2, … and own. An own material keeps the group and the flags (polymer, circuit board) of the one it was copied from.
+  function setOwn(s) {
+    for (const k of Object.keys(MATERIALS)) if (MATERIALS[k].own) delete MATERIALS[k];
+    delete BOLT_CLASSES.own;
+    for (const m of s.ownMats || []) {
+      const { group, polymer, pcb } = MATERIALS[m.base] || MATERIALS.S235;
+      const num = v => (v === '' || v === null || v === undefined ? null : +v);
+      MATERIALS[m.id] = Object.assign({ label: m.name || 'Own material', group, E: +m.E * 1000, alpha: +m.alpha * 1e-6, Rm: +m.Rm, Rp: num(m.Rp), pG: +m.pG, ftau: +m.tauB / +m.Rm, own: true },
+        polymer ? { polymer } : {}, pcb ? { pcb } : {});
+    }
+    if (s.cls === 'own') BOLT_CLASSES.own = { label: s.clsName || 'Own strength', Rm: +s.clsRm, Rp: +s.clsRp, E: +s.clsE * 1000, alpha: +s.clsAl * 1e-6, own: true, [s.clsKind || 'steel']: true };
+  }
+
   const DATA = {
+    setOwn,
     THREADS_COARSE, THREADS_FINE, SIZES, BOLT_CLASSES, MATERIALS, WASHER_GRADES, FRICTION,
     TIGHTENING, EMBEDDING, INTERFACE_FRICTION, HELICOIL_LENGTHS, LOCKING, LOCK_SIZES, threadList,
   };

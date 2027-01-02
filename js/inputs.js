@@ -20,6 +20,8 @@
     minLoad: 'The minimum cannot be above the maximum.',
     maxLow: 'The maximum cannot be below the minimum.',
     bolt: d => `Must be larger than the bolt: above ${d} mm.`,
+    weak: 'Cannot be above the tensile strength.',
+    pitch: x => `Must be at most ${x} mm for this thread.`,
     two: 'The pattern needs at least two bolts.',
   };
 
@@ -42,6 +44,7 @@
   const pry = s => !!s.pryOn, pryUlt = s => pry(s) && !!s.pryUlt && s.pryUlt !== 'none';
   const ecc = s => !!s.eccOn, nasa = s => !!s.nasa;
   const insert = s => s.joint === 'insert';
+  const ownCls = s => s.cls === 'own', ownDim = s => !!s.ownDim, ownNut = s => ownDim(s) && s.joint === 'nut';
   const ownFriction = s => s.friction === 'custom';
 
   // [field, when it is shown, what an empty field means, rule]
@@ -49,6 +52,14 @@
   //   BLANK:    empty is fine: it means 0, or "automatic" where the field says so
   const REQUIRED = true, BLANK = false;
   const FIELDS = [
+    ['clsRm', ownCls, REQUIRED, between(100, 3000)],
+    ['clsRp', ownCls, REQUIRED, between(50, 3000)],
+    ['clsE', ownCls, REQUIRED, between(10, 400)],
+    ['clsAl', ownCls, REQUIRED, between(0, 40)],
+    ['dimP', ownDim, BLANK, above(0)],
+    ['dimDw', ownDim, BLANK, above(0)],
+    ['dimNutDw', ownNut, BLANK, above(0)],
+    ['dimNutM', ownNut, BLANK, above(0)],
     ['shank', always, BLANK, min(0)],
     ['dhCustom', s => s.holeFit === 'custom', REQUIRED, any],
     ['DA', always, BLANK, min(0)],
@@ -116,6 +127,10 @@
     ['nFSslip', nasa, REQUIRED, min(1)],
   ];
 
+  // own materials: [value, required, rule]; only the ones in use are checked
+  const MAT = [['E', true, between(0.01, 1000)], ['alpha', true, between(0, 300)], ['Rm', true, between(1, 5000)], ['Rp', false, between(1, 5000)], ['pG', true, between(1, 10000)], ['tauB', true, between(1, 5000)]];
+  const ownUsed = (s, id) => (s.plates || []).some(p => p.mat === id) || (s.joint !== 'nut' && s.tapMat === id) || (!!s.patOn && new RegExp('\\b' + id + '\\b', 'i').test(s.patStacks || ''));
+
   const empty = v => v === '' || v === null || v === undefined;
   function errors(s, unreadable) {
     const out = [], bad = new Set();
@@ -132,10 +147,22 @@
     }
     (s.plates || []).forEach((p, i) => { if (!(+p.t > 0 && Number.isFinite(+p.t))) add('plate-' + i, T.above(0)); });
 
+    for (const m of s.ownMats || []) {
+      if (!ownUsed(s, m.id)) continue;
+      for (const [k, required, rule] of MAT) {
+        const v = m[k], t = empty(v) ? (required ? T.number : null) : Number.isFinite(+v) ? rule(+v) : T.number;
+        if (t) add(m.id + '-' + k, t);
+      }
+      for (const k of ['Rp', 'tauB']) if (!empty(m[k]) && +m[k] > +m.Rm) add(m.id + '-' + k, T.weak);
+    }
+
     // ---- fields that depend on each other ----
     const both = (a, b) => shown.has(a) && shown.has(b) && !bad.has(a) && !bad.has(b);
     const d = root.BJ_CALC.findThread(s.thread).d;
-    for (const key of ['dhCustom', 'insD']) if (shown.has(key) && !bad.has(key) && !(+s[key] > d)) add(key, T.bolt(d));
+    if (both('clsRp', 'clsRm') && +s.clsRp > +s.clsRm) add('clsRp', T.weak);
+    if (shown.has('dimP') && !bad.has('dimP') && +s.dimP > 0.25 * d) add('dimP', T.pitch(0.25 * d));
+    for (const key of ['dimDw', 'dimNutDw', 'dhCustom', 'insD']) if (!empty(s[key]))
+      if (shown.has(key) && !bad.has(key) && !(+s[key] > d)) add(key, T.bolt(d));
     if (both('FAmin', 'FAmax') && +s.FAmin > +s.FAmax) add('FAmin', T.minLoad);
     for (const [lo, hi] of [['muGmin', 'muGmax'], ['muKmin', 'muKmax'], ['nTpvMin', 'nTpvMax']]) if (both(lo, hi) && +s[lo] > +s[hi]) add(hi, T.maxLow);
     if (both('patNx', 'patNy') && s.patNx * s.patNy < 2) add('patNx', T.two);
@@ -151,5 +178,5 @@
     return out;
   }
 
-  root.BJ_INPUTS = { errors, warnings, FIELDS };
+  root.BJ_INPUTS = { errors, warnings, FIELDS, ownUsed };
 })(typeof window !== 'undefined' ? window : globalThis);

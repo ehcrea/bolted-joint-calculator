@@ -130,7 +130,7 @@
         out.push(`<rect x="${r1(Math.min(xa, xb))}" y="${r1(yn1)}" width="${r1(Math.abs(xb - xa))}" height="${r1(yn2 - yn1)}" class="layer m-nut"/>`);
         out.push(`<rect x="${r1(Math.min(xa, xb))}" y="${r1(yn1)}" width="${r1(Math.abs(xb - xa))}" height="${r1(yn2 - yn1)}" fill="url(#${id}-h135w)" class="hatch-fill"/>`);
       }
-      labels.push({ y: (yn1 + yn2) / 2, x: X(r.nut.s / 2), text: 'Nut ISO 4032 · m = ' + f(r.nut.m) + ' mm' });
+      labels.push({ y: (yn1 + yn2) / 2, x: X(r.nut.s / 2), text: (r.nut.own ? 'Nut · m = ' : 'Nut ISO 4032 · m = ') + f(r.nut.m) + ' mm' });
     }
 
     // ---- deformation cone ----

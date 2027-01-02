@@ -77,7 +77,7 @@ h1 { font-size: 16px; }
 .subtitle { margin: 0; color: var(--text-3); font-size: 12px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-select, input[type="number"] {
+select, input[type="number"], input[type="text"] {
   font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: 7px;
   padding: 6px 8px; width: 100%; min-width: 0; height: 32px;
@@ -744,3 +744,12 @@ html:not([lang="en"]) .btn:not(.btn-icon) { height: auto; min-height: 32px; }
 .std li[hidden] { display: none; }
 .std .btn { margin-top: 8px; }
 @media print { .form-bar, .std .btn, #lesson-undo { display: none; } }
+
+/* Own materials */
+#own-mats { display: flex; flex-direction: column; gap: 8px; }
+#own-mats:empty { display: none; }
+.own-mat { border: 1px solid var(--border); border-radius: 8px; }
+.own-mat summary { padding: 8px 10px; cursor: pointer; font-weight: 500; overflow-wrap: anywhere; }
+.own-mat summary small { color: var(--text-3); font-weight: 400; margin-left: 6px; }
+.own-body { padding: 2px 10px 10px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.own-body .btn { align-self: flex-start; }

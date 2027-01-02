@@ -741,6 +741,33 @@ for (const t of D.threadList()) {
   ok(txt['nu mode'].includes(DEF.nu * 100 + ' %') && DEF.mode === 'nu' && txt.muT.endsWith(DEF.muT) && txt.SGreq.endsWith(DEF.SGreq) && txt.n.endsWith(DEF.n) && txt.FAmin.endsWith(DEF.FAmin) && txt.qF.startsWith(DEF.qF)
     && DEF.dT === 0 && DEF.DA === 0 && DEF.lock === 'none' && DEF.holeFit === 'medium' && DEF.rough === 'medium' && /10.40/.test(D.EMBEDDING.medium.label) && DEF.washerGrade === '300HV', 'listed standard values match the defaults');
 }
+// ---- own materials, strength and dimensions ----
+{
+  const IN = require('../js/inputs.js') && globalThis.BJ_INPUTS, run = o => { const s = stateFrom(o); D.setOwn(s); const r = C.calculate(s); return { s, r }; };
+  const mats = Object.keys(D.MATERIALS).length, classes = Object.keys(D.BOLT_CLASSES).length;
+  const copy = (id, k) => { const m = D.MATERIALS[k]; return { id, name: 'Copy', base: k, E: m.E / 1000, alpha: m.alpha * 1e6, Rm: m.Rm, Rp: m.Rp === null ? '' : m.Rp, pG: m.pG, tauB: m.ftau * m.Rm }; };
+  for (const k of ['S235', 'GJL250', '6082T6']) {
+    const base = { joint: 'tapped', tapMat: k, engage: 20, plates: [{ mat: k, t: 12 }] }, a = run(base).r;
+    const b = run(Object.assign({}, base, { tapMat: 'own1', plates: [{ mat: 'own1', t: 12 }], ownMats: [copy('own1', k)] })).r;
+    ok(a.valid && b.valid && ['MA', 'FMmax', 'FZ', 'FKRmin'].every(q => Math.abs(a[q] - b[q]) < 1e-6 * Math.abs(a[q])) && Math.abs(a.strip.ratio / b.strip.ratio - 1) < 1e-9, 'a copy of ' + k + ' gives the same result');
+    ok(b.issues.some(x => x.text.startsWith('Values you entered for Copy:')), 'an own material is listed with the result');
+  }
+  const c = D.BOLT_CLASSES['10.9'], own = { cls: 'own', clsName: 'X', clsRm: c.Rm, clsRp: c.Rp, clsE: c.E / 1000, clsAl: c.alpha * 1e6 };
+  near(run(own).r.MA, run({ cls: '10.9' }).r.MA, 1e-6, 'own strength equal to 10.9 gives the same torque');
+  const g = D.SIZES[10], std = run({ thread: 'M10' }).r, same = run({ thread: 'M10', ownDim: true, dimP: 1.5, dimDw: g.hex.dw, dimNutDw: g.hex.dw, dimNutM: g.hex.m }).r;
+  near(same.MA, std.MA, 1e-6, 'own dimensions equal to the standard change nothing');
+  near(run({ thread: 'M10', ownDim: true, dimP: 1.25 }).r.MA, run({ thread: 'M10x1.25' }).r.MA, 1e-6, 'own pitch equals the fine thread');
+  ok(run({ thread: 'M10', ownDim: true, dimDw: 20 }).r.MA > std.MA, 'a wider head needs more torque');
+  ok(run({ thread: 'M10', dimDw: 20 }).r.MA === std.MA, 'own dimensions only count when they are switched on');
+  ok(!run({ thread: 'M10', ownDim: true, dimDw: 10.5 }).r.valid, 'a head narrower than the hole is refused');
+  const bad = (o, key) => { const s = stateFrom(o); return IN.errors(s).some(e => e.key === key); };
+  const m = copy('own1', 'S235'), use = x => ({ plates: [{ mat: 'own1', t: 10 }, { mat: 'S235', t: 10 }], ownMats: [Object.assign({}, m, x)] });
+  ok(!IN.errors(stateFrom(use({}))).length && bad(use({ E: '' }), 'own1-E') && bad(use({ Rp: 999 }), 'own1-Rp') && bad(use({ pG: -1 }), 'own1-pG') && !bad(use({ Rp: '' }), 'own1-Rp'), 'own material values are checked');
+  ok(!IN.errors(stateFrom({ ownMats: [Object.assign({}, m, { E: '' })] })).length, 'an unused own material does not block the result');
+  ok(bad(Object.assign({}, own, { clsRp: 2000 }), 'clsRp') && bad({ cls: 'own' }, 'clsRm') && bad({ ownDim: true, dimP: 5 }, 'dimP') && bad({ ownDim: true, dimDw: 5 }, 'dimDw'), 'own bolt values are checked');
+  D.setOwn(P.DEFAULT);
+  ok(Object.keys(D.MATERIALS).length === mats && Object.keys(D.BOLT_CLASSES).length === classes, 'own values do not stay in the library');
+}
 // ---- page order: verdict, messages, checks; formulas folded ----
 {
   const h = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8'), at = x => h.indexOf(`id="${x}"`);
