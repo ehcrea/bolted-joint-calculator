@@ -81,6 +81,7 @@
     ['FAmax', noPat, BLANK, min(0, T.pull)],
     ['FAmin', noPat, BLANK, min(0, T.pull)],
     ['FQ', noPat, BLANK, min(0)],
+    ['cycles', always, BLANK, min(1)],
     ['muT', always, REQUIRED, share],
     ['qF', always, REQUIRED, whole(1)],
     ['SGreq', always, REQUIRED, min(1, T.slip)],

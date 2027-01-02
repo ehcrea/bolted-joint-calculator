@@ -27,8 +27,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=59">
-  <link rel="stylesheet" href="css/suite.css?v=59">
+  <link rel="stylesheet" href="css/style.css?v=60">
+  <link rel="stylesheet" href="css/suite.css?v=60">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -255,6 +255,7 @@
         <div class="grid2">
           <label data-show="no-pat"><span class="lt">Axial load F<sub>A,max</sub> <span class="tip" tabindex="0" title="Maximum working load along the bolt axis, per bolt, pulling the joint apart.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FAmax"></label>
           <label data-show="no-pat" data-adv="FAmin"><span class="lt">F<sub>A,min</sub> <span class="tip" tabindex="0" title="Minimum axial load of a cycle. Equal to FA,max for a static load; 0 for a pulsating load.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FAmin"></label>
+          <label data-adv="cycles"><span class="lt">Load cycles N<sub>z</sub> <span class="tip" tabindex="0" title="How many times the load goes up and down over the whole life. Empty, or 2000000 and more: endless life. Fewer load cycles allow a higher alternating stress.">ⓘ</span></span><input type="number" step="any" min="1" data-key="cycles" placeholder="endless life"></label>
           <label data-show="no-pat"><span class="lt">Transverse load F<sub>Q</sub> <span class="tip" tabindex="0" title="Shear load across the joint per bolt, carried by friction between the clamped parts.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FQ"></label>
           <label data-adv="muT"><span class="lt">Interface friction μ<sub>T</sub> <span class="tip" tabindex="0" title="Static friction between the clamped parts (VDI 2230 table A6). Use the lower value of the range.">ⓘ</span></span><input type="number" step="0.01" min="0" data-key="muT" list="muT-list"></label>
           <label data-adv="qF"><span class="lt">Friction interfaces q<sub>F</sub> <span class="tip" tabindex="0" title="Number of interfaces that transmit the transverse load (1 for two plates, 2 for a double-shear splice).">ⓘ</span></span><input type="number" step="1" min="1" data-key="qF"></label>
@@ -383,6 +384,7 @@
         <ul>
           <li data-std="nu mode">target 90 % of the yield point</li>
           <li data-std="FAmin">lowest axial load 0</li>
+          <li data-std="cycles">endless life (2000000 load cycles or more)</li>
           <li data-std="muT">interface friction 0.15</li>
           <li data-std="qF">1 friction interface</li>
           <li data-std="SGreq">slip safety 1.2</li>
@@ -433,7 +435,7 @@
         <h2>Inputs</h2>
         <div id="report-inputs" translate="no"></div>
         <h2>Basis and assumptions</h2>
-        <ul><li>The method follows VDI 2230 Part 1 (2015) for one bolt. For a bolt pattern, the most loaded bolt is checked.</li><li>Strengths apply at room temperature. A temperature change only affects the preload.</li><li>Friction should carry the transverse load. Bolt shear and hole bearing are a second safeguard.</li><li>Fatigue is checked for endless life, with constant load cycles.</li><li>Values marked ~ are typical estimates. Check them, and the friction values, against the supplier’s data.</li><li>A qualified engineer should review the result before it is used.</li></ul>
+        <ul><li>The method follows VDI 2230 Part 1 (2015) for one bolt. For a bolt pattern, the most loaded bolt is checked.</li><li>Strengths apply at room temperature. A temperature change only affects the preload.</li><li>Friction should carry the transverse load. Bolt shear and hole bearing are a second safeguard.</li><li>Fatigue is checked for endless life, unless a number of load cycles is entered. All load cycles count as equally high.</li><li>Values marked ~ are typical estimates. Check them, and the friction values, against the supplier’s data.</li><li>A qualified engineer should review the result before it is used.</li></ul>
         <p><span translate="no">Bolted Joint Calculator v0.5</span> · <a id="report-link" href="#">Open this design in the calculator</a></p>
       </div>
 
@@ -604,6 +606,7 @@
             <li><b>Thread stripping</b> in tapped holes and inserts follows VDI 2230: the bolt may be 20 % stronger than its R<sub>m</sub>, the threads overlap as little as the tolerances 6H/6h allow, τ<sub>B</sub> = f<sub>τ</sub>·R<sub>m</sub>, and the factors C<sub>2</sub> and C<sub>3</sub> depend on the strength ratio R<sub>S</sub>. Outer threads of a Heli-Coil or insert use the lowest factor, 0.897. A standard nut of the matching class is designed to outlast its bolt; it is checked with nominal values, the nut dilation factor C<sub>1</sub> and a factor 0.9. Heli-Coil: STI tapped hole major Ø ≈ d + 1.3P. Solid inserts: outer thread entered by the user; the steel insert body is assumed with R<sub>m</sub> = 800 MPa.</li>
             <li><b>Bolt shear and hole bearing</b> are checked as a second safeguard in case the parts slip. Shear uses τ<sub>B</sub> = 0.6·R<sub>m</sub> and the thread core A<sub>d3</sub>, or the shank if it reaches the last interface, together with the axial load (safety 1.1). Bearing follows EN 1993-1-8 table 3.4 (safety 1.25) for the weakest part, assuming enough distance to the side edges and to the next bolt. Brittle and plastic parts count with R<sub>m</sub>·d·t only, which is an estimate.</li>
             <li><b>Fatigue</b>: endurance limit of the thread σ<sub>ASV</sub> = 0.85(150/d + 45) (rolled before heat treatment) or σ<sub>ASG</sub> = (2 − F<sub>Sm</sub>/F<sub>0.2</sub>)·σ<sub>ASV</sub> (rolled after), for N ≥ 2·10⁶ cycles.</li>
+            <li><b>Limited life</b>: between 10⁴ and 2·10⁶ load cycles the fatigue limit rises by (2·10⁶/N<sub>z</sub>)<sup>1/3</sup> for threads rolled before heat treatment and by (2·10⁶/N<sub>z</sub>)<sup>1/6</sup> for threads rolled after.</li>
             <li>Limiting surface pressures p<sub>G</sub> are from VDI 2230 table A9 where available; values marked ~ in the material library are typical estimates. Always check with the supplier's data for your exact material and condition.</li>
           </ul>
           <p>References: VDI 2230 Blatt 1:2015 <i>Systematic calculation of highly stressed bolted joints</i>; ISO 898-1, ISO 3506-1, ISO 261, ISO 724, ISO 273, ISO 4017, ISO 4032, ISO 4762, ISO 7089/7093, ISO 16047 (torque/clamp force testing), DIN 8140 (wire thread inserts); FED-STD-H28/2B (thread shear areas); Bickford, <i>Introduction to the Design and Behavior of Bolted Joints</i>.</p>
@@ -676,6 +679,7 @@
     <table class="guide"><thead><tr><th>Input</th><th>How to choose</th></tr></thead><tbody>
       <tr><th scope="row">Axial load F<sub>A,max</sub></th><td>The highest real pull on one bolt, including shocks. Do not add a hidden safety factor: the checks show the margin. If the load is off-centre or bends the flange, do not just divide by the number of bolts; use section 6.</td></tr>
       <tr><th scope="row">Lowest axial load F<sub>A,min</sub></th><td>Steady load: the same value as F<sub>A,max</sub>. Load that comes and goes: 0. The difference between the two causes fatigue.</td></tr>
+      <tr><th scope="row">Load cycles N<sub>z</sub></th><td>Empty for a machine that runs all the time. Otherwise starts per day × days of use, or strokes over the whole life. Enter at least 5 times the number you expect, because bolts often fail earlier than the rule predicts.</td></tr>
       <tr><th scope="row">Surface &amp; lubrication</th><td>What is really on the thread. Black bolts as delivered: lightly oiled. Bright zinc: electro-zinc plated, dry. Stainless and titanium: use anti-seize paste. If you are not sure, compare two options: the torque can change a lot.</td></tr>
       <tr><th scope="row">Tightening method</th><td>The tool that will really be used. For the starting joint above, a torque wrench gives at least 25.6 kN of preload. An impact wrench or tightening by feel gives only 14.5 kN, and the joint fails.</td></tr>
       <tr><th scope="row">Utilisation ν</th><td>0.9 is the VDI 2230 default. Go lower for soft threads or bolts you want to reuse often. If a drawing gives the torque, choose <i>Given torque</i> instead.</td></tr>
@@ -907,16 +911,16 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="js/data.js?v=59"></script>
-  <script src="js/calc.js?v=59"></script>
-  <script src="js/presets.js?v=59"></script>
-  <script src="js/guide.js?v=59"></script>
-  <script src="js/drawing.js?v=59"></script>
-  <script src="js/anim.js?v=59"></script>
-  <script src="js/inputs.js?v=59"></script>
-  <script src="js/validation.js?v=59"></script>
-  <script src="js/form.js?v=59"></script>
-  <script src="js/app.js?v=59"></script>
+  <script src="js/data.js?v=60"></script>
+  <script src="js/calc.js?v=60"></script>
+  <script src="js/presets.js?v=60"></script>
+  <script src="js/guide.js?v=60"></script>
+  <script src="js/drawing.js?v=60"></script>
+  <script src="js/anim.js?v=60"></script>
+  <script src="js/inputs.js?v=60"></script>
+  <script src="js/validation.js?v=60"></script>
+  <script src="js/form.js?v=60"></script>
+  <script src="js/app.js?v=60"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -929,6 +933,6 @@
       });
     })();
   </script>
-<script src="js/suite.js?v=59" data-tool="bolt"></script>
+<script src="js/suite.js?v=60" data-tool="bolt"></script>
 </body>
 </html>

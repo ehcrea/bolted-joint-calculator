@@ -1134,9 +1134,16 @@
       } else ecc.open = { outside: true, FabMin: FabOf(FVmin) };
     }
     const sigASG = Math.max(sigASV, (2 - FSm / F02) * sigASV);
-    const sigAS = inp.rolledAfter ? sigASG : sigASV;
+    // limited life (VDI 2230 R9): between 10⁴ and N_D = 2·10⁶ load cycles the limit is σ_AS·(N_D/N_z)^(1/3), rolled after heat treatment ^(1/6).
+    // The 1/3 and the range are confirmed by T. Roth et al., Tech. Mech. 44 (2024) 122; the 1/6 is the more cautious of the two.
+    const ND = 2e6, NMIN = 1e4, lifeExp = inp.rolledAfter ? 1 / 6 : 1 / 3, sigASinf = inp.rolledAfter ? sigASG : sigASV;
+    const cycles = +inp.cycles > 0 && +inp.cycles < ND ? +inp.cycles : 0;   // 0: endless life
+    const life = cycles ? { N: cycles, Nz: Math.max(NMIN, cycles), k: Math.pow(ND / Math.max(NMIN, cycles), lifeExp) } : null;
+    const sigAS = sigASinf * (life ? life.k : 1);
     const SD = sigA > 0 ? sigAS / sigA : Infinity;
     const SDreq = 1.2;
+    // load cycles for which S_D just reaches the required value
+    if (life && sigA > 0) life.Nmax = SDreq * sigA > sigASinf ? ND * Math.pow(sigASinf / (SDreq * sigA), 1 / lifeExp) : Infinity;
 
     // ---- R7: surface pressure ----
     const Fpress = Math.max(FMmax, FSmax);
@@ -1389,7 +1396,11 @@
       if (sb.e1 && sb.e1 < 1.2 * dh) add('warn', 'The edge distance e<sub>1</sub> = ' + fmtN(sb.e1, 1) + ' mm is below the usual minimum of 1.2·d<sub>h</sub> = ' + fmtN(1.2 * dh, 1) + ' mm.');
     }
     if (SF < 1) add('error', 'The bolt yields in service (S<sub>F</sub> = ' + fmtN(SF, 2) + '). Reduce the preload or the axial load, or use a stronger bolt.');
-    if (sigA > 0 && SD < SDreq) add(SD >= 1 ? 'warn' : 'error', 'Fatigue: alternating stress ' + fmtN(sigA, 1) + ' MPa against an endurance limit of ' + fmtN(sigAS, 1) + ' MPa (S<sub>D</sub> = ' + fmtN(SD, 2) + '). Use a more elastic bolt (reduced shank, longer clamp length), lower n or Φ, or threads rolled after heat treatment.');
+    if (life && sigA > 0 && SDreq * sigA > sigASinf) {
+      if (SD >= SDreq) add('warn', 'Fatigue passes only for limited life: ' + Math.round(life.N) + ' load cycles. In published tests, M10 bolts failed 5.2 to 8.4 times earlier than this VDI 2230 rule predicts. Enter at least 5 times the number of load cycles you expect.');
+      if (life.N < NMIN) add('info', 'The limited-life rule starts at 10000 load cycles, so the limit for 10000 is used.');
+    }
+    if (sigA > 0 && SD < SDreq) add(SD >= 1 ? 'warn' : 'error', 'Fatigue: alternating stress ' + fmtN(sigA, 1) + ' MPa against ' + (life ? 'a limit of ' : 'an endurance limit of ') + fmtN(sigAS, 1) + ' MPa' + (life ? ' for ' + Math.round(life.Nz) + ' load cycles' : '') + ' (S<sub>D</sub> = ' + fmtN(SD, 2) + '). Use a more elastic bolt (reduced shank, longer clamp length), lower n or Φ, or threads rolled after heat treatment.');
     for (const p of pressures) if (p.Sp < 1) add(p.Sp >= 0.9 ? 'warn' : 'error', 'Surface pressure too high: ' + p.where + ' ' + fmtN(p.p, 0) + ' MPa > p<sub>G</sub> ' + fmtN(p.pG, 0) + ' MPa. Use a (larger, hardened) washer, a flange head or a lower preload.');
     if (weakest.F < FSmax) add('error', 'Thread stripping: the ' + lcFirst(weakest.label) + ' strips (' + fmtN(weakest.F / 1000, 1) + ' kN) below the maximum bolt force (' + fmtN(FSmax / 1000, 1) + ' kN). Increase the engagement length or use a thread insert.');
     else if (weakest.F < Fbreak) add('warn', 'The ' + lcFirst(weakest.label) + (esv ? ' could strip before the strongest bolt of this class breaks (' : ' would strip before the bolt breaks (') + fmtN(strip.ratio * 100, 0) + ' % of the breaking load). For a ductile, visible failure aim for ≥ 100 %' + (strip.LeReq ? ': engagement length ≥ ' + fmtN(strip.LeReq, 1) + ' mm' : '') + '.');
@@ -1545,7 +1556,7 @@
       Wp, MG, sigM, tauM, sigRedM, nuActual,
       FSmax, sigZ, ktau, sigRedB, SF,
       FVmin, FKRmin, FKRlin, SG, sb,
-      sigA, sigASV, sigASG, sigAS, SD, SDreq, FSm, F02,
+      sigA, sigASV, sigASG, sigAS, life, SD, SDreq, FSm, F02,
       pressures, Fpress, strip, Le, lenInfo,
     };
   }

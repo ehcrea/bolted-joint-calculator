@@ -850,6 +850,20 @@ for (const t of D.threadList()) {
   const long = { boltForm: 'necked', neckD: 7, neckL: 90 }; ok(IN.warnings(stateFrom(long), run(long)).some(t => /neck together/.test(t)), 'a neck longer than the clamped parts is reported');
   ok(run({ patOn: true, patType: 'custom', patPts: '-50 0\n50 0\n0 60 M8', patFz: 9, boltForm: 'necked', neckD: 7, neckL: 16 }).valid, 'mixed pattern with a necked bolt');
 }
+// ---- limited number of load cycles ----
+{
+  const run = o => C.calculate(stateFrom(Object.assign({ FAmax: 9, FAmin: 0, FQ: 0, n: 1 }, o))), inf = run({}), has = (r, re) => r.issues.some(i => re.test(i.text));
+  ok(inf.life === null && run({ cycles: 2e6 }).sigAS === inf.sigAS && run({ cycles: 5e7 }).life === null, 'empty or 2 million load cycles: endless life');
+  near(run({ cycles: 250000 }).sigAS, 2 * inf.sigAS, 1e-9, 'an eighth of the load cycles doubles the limit');
+  const af = run({ cycles: 31250, rolledAfter: true }); near(af.sigAS, 2 * af.sigASG, 1e-9, 'rolled after heat treatment: exponent 1/6');
+  // Roth et al., Tech. Mech. 44 (2024) 122, table 2: M10, mean curve (150/d + 45), 96 MPa gives 488281 and 144 MPa 144676 load cycles
+  for (const [sig, N] of [[96, 488281], [144, 144676]]) near(run({ cycles: N }).sigAS / 0.85, sig, 1e-4, 'published life at ' + sig + ' MPa');
+  ok(run({ cycles: 500 }).sigAS === run({ cycles: 10000 }).sigAS, 'below 10000 load cycles the limit stays');
+  const sA = inf.sigA, d = o => run(Object.assign({ FAmax: 9 * 60 / sA }, o)), lim = d({ cycles: 50000 });   // alternating stress of about 60 MPa
+  ok(d({}).SD < 1 && lim.SD >= 1.2 && has(lim, /only for limited life/) && !has(run({ cycles: 50000, FAmax: 1 }), /limited life/), 'the warning appears only when limited life decides');
+  near(d({ cycles: lim.life.Nmax }).SD, 1.2, 1e-6, 'load cycles for S_D = 1.2'); ok(has(d({ cycles: 500 }), /starts at 10000/) && has(d({ cycles: 1.5e6 }), /for 1500000 load cycles/), 'limited-life messages');
+  const IN = globalThis.BJ_INPUTS; ok(IN.errors(stateFrom({ cycles: 0 })).length === 1 && !IN.errors(stateFrom({ cycles: '' })).length, 'load cycles: 0 is refused, empty is fine');
+}
 // ---- calculation report ----
 {
   const fs = require('fs'), path = require('path'), h = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), app = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
