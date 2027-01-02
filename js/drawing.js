@@ -153,12 +153,17 @@
     // ---- bolt ----
     const yEnd = r.esv ? yK + r.Le : yK + r.nut.m + 2 * g.P;
     const yShankEnd = yH + r.res.ls;
-    out.push(`<rect x="${r1(X(-d / 2))}" y="${r1(Y(yH))}" width="${r1(d * sc)}" height="${r1((yEnd - yH) * sc)}" class="bolt" ${steel}/>`);
+    const yTop = head.stud ? 0.6 * g.P : yH, yNeckEnd = yShankEnd + r.res.lT, rT = r.form && r.form.necked ? r.form.dT / 2 : d / 2;
+    if (r.res.lT > 0) {
+      const t = Math.min((d / 2 - rT) * 0.6, r.res.lT / 4), side = s => [[d / 2, yTop], [d / 2, yShankEnd], [rT, yShankEnd + t], [rT, yNeckEnd - t], [d / 2, yNeckEnd], [d / 2, yEnd]].map(p => r1(X(s * p[0])) + ' ' + r1(Y(p[1])));
+      out.push(`<path d="M${side(-1).concat(side(1).reverse()).join('L')}Z" class="bolt" ${steel}/>`);
+      labels.push({ y: Y(yNeckEnd - Math.min(r.res.lT * 0.2, 0.5 * d)), x: X(rT) + 1, text: 'Neck Ø ' + f(r.form.dT) + ' mm · ' + f(r.res.lT) + ' mm long' });
+    } else out.push(`<rect x="${r1(X(-d / 2))}" y="${r1(Y(yTop))}" width="${r1(d * sc)}" height="${r1((yEnd - yTop) * sc)}" class="bolt" ${steel}/>`);
     // chamfered end
     out.push(`<path d="M${r1(X(-d / 2))} ${r1(Y(yEnd))} L${r1(X(-g.d3 / 2))} ${r1(Y(yEnd + 0.6 * g.P))} H${r1(X(g.d3 / 2))} L${r1(X(d / 2))} ${r1(Y(yEnd))}Z" class="bolt" ${steel}/>`);
     // thread minor diameter lines (drawing convention)
-    out.push(`<line x1="${r1(X(-g.d3 / 2))}" y1="${r1(Y(yShankEnd))}" x2="${r1(X(-g.d3 / 2))}" y2="${r1(Y(yEnd))}" class="thread-line"/>`);
-    out.push(`<line x1="${r1(X(g.d3 / 2))}" y1="${r1(Y(yShankEnd))}" x2="${r1(X(g.d3 / 2))}" y2="${r1(Y(yEnd))}" class="thread-line"/>`);
+    out.push(`<line x1="${r1(X(-g.d3 / 2))}" y1="${r1(Y(yNeckEnd))}" x2="${r1(X(-g.d3 / 2))}" y2="${r1(Y(yEnd))}" class="thread-line"/>`);
+    out.push(`<line x1="${r1(X(g.d3 / 2))}" y1="${r1(Y(yNeckEnd))}" x2="${r1(X(g.d3 / 2))}" y2="${r1(Y(yEnd))}" class="thread-line"/>`);
     if (r.res.ls > 0) out.push(`<line x1="${r1(X(-d / 2))}" y1="${r1(Y(yShankEnd))}" x2="${r1(X(d / 2))}" y2="${r1(Y(yShankEnd))}" class="thread-line"/>`);
     // engaged thread zone
     const engR = r.joint === 'helicoil' || r.joint === 'insert' ? d / 2 : d / 2;
@@ -167,8 +172,17 @@
       const xa = X(s * g.d3 / 2), xb = X(s * engR);
       out.push(`<rect x="${r1(Math.min(xa, xb))}" y="${r1(Y(yK))}" width="${r1(Math.abs(xb - xa))}" height="${r1(engLen * sc)}" class="engaged"/>`);
     }
-    // head
-    if (head.csk) {
+    // head, or the tightened nut of a stud
+    if (head.stud) {
+      const yn = yH - head.m;
+      out.push(`<path d="M${r1(X(-d / 2))} ${r1(Y(yTop))} L${r1(X(-g.d3 / 2))} ${r1(Y(0))} H${r1(X(g.d3 / 2))} L${r1(X(d / 2))} ${r1(Y(yTop))}Z" class="bolt" ${steel}/>`);
+      for (const s of [-1, 1]) {
+        const xa = X(s * d / 2), xb = X(s * head.s / 2), x = r1(Math.min(xa, xb)), w = r1(Math.abs(xb - xa)), xt = X(s * g.d3 / 2);
+        out.push(`<rect x="${x}" y="${r1(Y(yn))}" width="${w}" height="${r1(head.m * sc)}" class="layer m-nut"/><rect x="${x}" y="${r1(Y(yn))}" width="${w}" height="${r1(head.m * sc)}" fill="url(#${id}-h135w)" class="hatch-fill"/>`);
+        out.push(`<rect x="${r1(Math.min(xa, xt))}" y="${r1(Y(yn))}" width="${r1(Math.abs(xa - xt))}" height="${r1(head.m * sc)}" class="engaged"/><line x1="${r1(xt)}" y1="${r1(Y(0))}" x2="${r1(xt)}" y2="${r1(Y(yH))}" class="thread-line"/>`);
+      }
+      labels.push({ y: Y(yH - head.m / 2), x: X(head.s / 2), text: 'Nut ISO 4032 (tightened) · m = ' + f(head.m) + ' mm' });
+    } else if (head.csk) {
       const cone = (head.dkt - d) / 2, sock = 0.5 * d * 0.6, depth = 0.55 * head.k;
       out.push(`<path d="M${r1(X(-head.dkt / 2))} ${r1(Y(0))} H${r1(X(head.dkt / 2))} L${r1(X(d / 2))} ${r1(Y(cone))} H${r1(X(-d / 2))}Z" class="bolt" ${steel}/>`);
       out.push(`<path d="M${r1(X(-sock))} ${r1(Y(0))} V${r1(Y(depth))} L${r1(X(0))} ${r1(Y(depth + sock * 0.5))} L${r1(X(sock))} ${r1(Y(depth))} V${r1(Y(0))}" class="socket"/>`);
@@ -186,6 +200,11 @@
       out.push(`<path d="M${r1(X(-hw / 2))} ${r1(Y(yH))} V${r1(Y(0.15 * k))} L${r1(X(-hw / 2 + 0.15 * k))} ${r1(Y(0))} H${r1(X(hw / 2 - 0.15 * k))} L${r1(X(hw / 2))} ${r1(Y(0.15 * k))} V${r1(Y(yH))}Z" class="bolt" ${steel}/>`);
       out.push(`<line x1="${r1(X(-hw / 4))}" y1="${r1(Y(0.05 * k))}" x2="${r1(X(-hw / 4))}" y2="${r1(Y(yH))}" class="thread-line"/><line x1="${r1(X(hw / 4))}" y1="${r1(Y(0.05 * k))}" x2="${r1(X(hw / 4))}" y2="${r1(Y(yH))}" class="thread-line"/>`);
     }
+    if (r.form && r.form.hollow) {
+      const b = r.form.di / 2, y2 = yEnd + 0.6 * g.P;
+      out.push(`<rect x="${r1(X(-b))}" y="${r1(Y(0))}" width="${r1(2 * b * sc)}" height="${r1(y2 * sc)}" class="socket"/>`);
+      labels.push({ y: Y(yEnd - 0.25 * d), x: X(b) + 1, text: 'Bore Ø ' + f(r.form.di) + ' mm through the bolt' });
+    }
     // axis
     out.push(`<line x1="${cx}" y1="${r1(Y(0) - 5)}" x2="${cx}" y2="${r1(Y(Htot) + 8)}" class="axis"/>`);
 
@@ -194,13 +213,16 @@
     const zones = [
       { a: Math.max(0, yH - r.res.lSK), b: yH, k: 'δ<tspan baseline-shift="sub" font-size="9">SK</tspan>', c: 'z1', t: 'head' },
       r.res.ls > 0 ? { a: yH, b: yShankEnd, k: 'δ<tspan baseline-shift="sub" font-size="9">1</tspan>', c: 'z2', t: 'shank' } : null,
-      r.res.lGew > 0 ? { a: yShankEnd, b: yK, k: 'δ<tspan baseline-shift="sub" font-size="9">Gew</tspan>', c: 'z3', t: 'free thread' } : null,
+      r.res.lT > 0 ? { a: yShankEnd, b: yNeckEnd, k: 'δ<tspan baseline-shift="sub" font-size="9">T</tspan>', c: 'z2', t: 'neck' } : null,
+      r.res.lGew > 0 ? { a: yNeckEnd, b: yK, k: 'δ<tspan baseline-shift="sub" font-size="9">Gew</tspan>', c: 'z3', t: 'free thread' } : null,
       { a: yK, b: yK + r.res.lG, k: 'δ<tspan baseline-shift="sub" font-size="9">G</tspan>', c: 'z4', t: 'engaged' },
     ].filter(Boolean);
     if (!narrow) {
+    let zy = -99;
     zones.forEach(z => {
+      zy = Math.max(zy + 15, Y((z.a + z.b) / 2) + 4);   // labels of short zones stay apart
       out.push(`<rect x="${zx}" y="${r1(Y(z.a))}" width="7" height="${r1(Math.max(1.5, (z.b - z.a) * sc))}" class="zone ${z.c}"/>`);
-      out.push(`<text x="${zx - 5}" y="${r1(Y((z.a + z.b) / 2) + 4)}" class="zone-text" text-anchor="end">${z.k}</text>`);
+      out.push(`<text x="${zx - 5}" y="${r1(zy)}" class="zone-text" text-anchor="end">${z.k}</text>`);
     });
     out.push(`<rect x="${zx + 9}" y="${r1(Y(yK))}" width="7" height="${r1(r.res.lM * sc)}" class="zone z5"/>`);
     out.push(`<text x="${zx + 20}" y="${r1(Y(yK + r.res.lM) + 12)}" class="zone-text">δ<tspan baseline-shift="sub" font-size="9">M</tspan></text>`);
@@ -252,6 +274,7 @@
     const at = `class="bolt" ${extra || ''}/>`;
     if (type === 'csk') return `<path d="M${r1(cx - w / 2)} ${r1(y)} H${r1(cx + w / 2)} L${r1(cx + bw / 2)} ${r1(y + (w - bw) / 2)} H${r1(cx - bw / 2)}Z" ${at}`;
     const box = (ww, yy, hh, rx) => `<rect x="${r1(cx - ww / 2)}" y="${r1(yy)}" width="${r1(ww)}" height="${r1(hh)}" rx="${rx}" ${at}`;
+    if (type === 'stud') return box(bw, y - h * 1.3, h * 0.35, 0) + box(w, y - h, h, extra ? 2 : 0);
     return type === 'flange' ? box(w, y - h, h * 0.75, 3) + box(w * 1.3, y - h * 0.27, h * 0.27, 1.5) : box(w, y - h, h, extra ? 3 : 0);
   }
 
@@ -476,6 +499,7 @@
     o.push(`<circle cx="${cx}" cy="${cy}" r="${r1(R)}" class="c-nom"/>`);
     o.push(`<circle cx="${cx}" cy="${cy}" r="${r1(g.ds / 2 * s2)}" class="c-as"/>`);
     o.push(`<circle cx="${cx}" cy="${cy}" r="${r1(g.d3 / 2 * s2)}" class="c-d3"/>`);
+    if (r.form) o.push(`<text x="${cx}" y="${cy + 26}" class="lbl" style="fill:var(--text)" text-anchor="middle">A<tspan baseline-shift="sub" font-size="9">0</tspan> = ${f(g.A0, 1)} mm²</text>`);
     o.push(`<text x="${cx}" y="${cy - 6}" class="lbl" style="fill:var(--text)" text-anchor="middle">A<tspan baseline-shift="sub" font-size="9">S</tspan> = ${f(g.As, 1)} mm²</text>`);
     o.push(`<text x="${cx}" y="${cy + 10}" class="dim-text" style="fill:var(--text)" text-anchor="middle">A<tspan baseline-shift="sub" font-size="9">d3</tspan> = ${f(g.Ad3, 1)} mm²</text>`);
     o.push(`<text x="${cx}" y="${cy + R + 18}" class="dim-text" text-anchor="middle">A<tspan baseline-shift="sub" font-size="9">N</tspan> = ${f(g.AN, 1)} mm² (nominal)</text>`);
@@ -515,7 +539,9 @@
     o.push(lbl(L + 6, Yf(r.FMerf) + 14, 'F<tspan baseline-shift="sub" font-size="9">M,erf</tspan> required ' + f(r.FMerf / 1000, 1) + ' kN', 'warn'));
     const pMin = { mu: r.muGmin, F: r.MA / r.Kmin }, pMax = { mu: r.muGmax, F: r.MA / r.Kmax };
     o.push(`<circle cx="${X(pMin.mu)}" cy="${Yf(pMin.F)}" r="4" class="pt"/><circle cx="${X(pMax.mu)}" cy="${Yf(pMax.F)}" r="4" class="pt"/>`);
-    o.push(`<text x="${X(pMin.mu) - 7}" y="${Yf(pMin.F) + 15}" class="ann halo bolt" text-anchor="end">${kn(pMin.F)} kN</text>`);
+    // beside the point on the other side when it would cover the label of the required preload
+    if (Math.abs(Yf(pMin.F) - Yf(r.FMerf)) < 16) o.push(lbl(X(pMin.mu) + 7, Yf(pMin.F) - 7, kn(pMin.F) + ' kN', 'bolt'));
+    else o.push(`<text x="${X(pMin.mu) - 7}" y="${Yf(pMin.F) + 15}" class="ann halo bolt" text-anchor="end">${kn(pMin.F)} kN</text>`);
     o.push(lbl(X(pMax.mu) + 7, Yf(pMax.F) - 7, kn(pMax.F) + ' kN', 'bolt'));
     o.push(lbl(X(muB) - 190, Yf(pts[pts.length - 1].F) + 16, 'preload at M<tspan baseline-shift="sub" font-size="9">A</tspan> = ' + f(r.MA / 1000, 1) + ' N·m', 'bolt'));
     o.push('</svg>');

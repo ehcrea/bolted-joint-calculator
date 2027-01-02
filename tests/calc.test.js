@@ -817,6 +817,39 @@ for (const t of D.threadList()) {
   near(q.sb.parts[0].t, q0.sb.parts[0].t - e1 / 2, 1e-9, 'countersunk: bearing thickness less half the countersink');
   for (const nu of [0.5, 0.9]) { const r = run({ head: 'csk', nu }), c = r.checks.find(x => x.id === 'Head'); near(c.safety, 0.8 * r.bc.Rp * r.g.As / Math.max(r.FMmax, r.FSmax), 1e-9, 'countersunk head check at ν = ' + nu); }
 }
+// ---- studs, necked-down and hollow bolts ----
+{
+  const run = o => C.calculate(stateFrom(Object.assign({ washer: 'none' }, o))), PI = Math.PI, base = run({});
+  const nk = run({ boltForm: 'necked', neckD: 7, neckL: 16 }), ho = run({ boltForm: 'hollow', bore: 4 });
+  const A = PI / 4 * 49, E = nk.bc.E;
+  near(nk.g.A0, A, 1e-9, 'necked: weakest section'); near(nk.sigZ, nk.FSmax / A, 1e-9, 'necked: stress on A_0');
+  near(nk.sigA, nk.Phi * (nk.FAmax - nk.FAmin) / (2 * A), 1e-9, 'necked: fatigue stress on A_0, not A_S');
+  near(nk.res.deltaS - base.res.deltaS, 16 / E * (1 / A - 1 / nk.g.Ad3), 1e-9, 'necked: the neck replaces free thread');
+  ok(nk.res.deltaS > base.res.deltaS && nk.Phi < base.Phi && nk.FMmax < base.FMmax, 'necked: more elastic, smaller share of the load, less preload');
+  near(nk.strip.Fbreak, A * nk.bc.Rm, 1e-9, 'necked: breaks at the neck');
+  near(ho.g.A0, base.g.As - PI * 4, 1e-9, 'hollow: weakest section');
+  // assembly stress of the hollow bolt: fully plastic torsion of a ring, W = π/12·(d_0³ − d_i³)
+  const MG = ho.FMmax * ho.g.d2 / 2 * (ho.g.P / (PI * ho.g.d2) + 1.155 * ho.muGmin), W = PI / 12 * (ho.g.ds ** 3 - 64);
+  near(Math.hypot(ho.FMmax / ho.g.A0, Math.sqrt(3) * MG / W), ho.nu * ho.bc.Rp, 1e-9, 'hollow: equivalent stress at the chosen utilisation');
+  ok(!/N\(g\.As, 1\)/.test(require('fs').readFileSync(require('path').join(__dirname, '../js/app.js'), 'utf8').split("step('R1'")[1].split("step('R13'")[0].replace(/PT\.groups[^\n]*/g, '')), 'the formula steps print the weakest section, not A_S');
+  // a shape that changes nothing gives the same result
+  const same = run({ boltForm: 'necked', neckD: 10, neckL: 0 }); near(same.MA, base.MA, 1e-12, 'a full-width neck changes nothing');
+  ok(run({ boltForm: 'full', neckD: 7, neckL: 16, bore: 4 }).MA === base.MA, 'leftover values of a standard bolt do not count');
+  const eb = { eccOn: true, eccC: 60, eccB: 40, eccS: 2, eccA: 10, FQ: 0, boltForm: 'both', neckD: 7.5, neckL: 15, bore: 3 }, ec = run(eb);
+  const I = x => PI / 64 * (x ** 4 - 81), bS = (ec.res.lSK / I(10) + 15 / I(7.5) + (ec.res.lGew + ec.res.lG) / I(ec.g.d3) + ec.res.lM / (PI / 64 * 1e4)) / E;
+  near(ec.ecc.sigSAbo, ec.Phi * ec.FAmax / ec.g.A0 + ec.ecc.betaP / bS * (ec.FAmax * 10 - ec.Phi * ec.FAmax * 2) / (I(7.5) / 3.75), 1e-6, 'necked and hollow: bending from β_P/β_S');
+  // studs
+  const s2 = run({ head: 'stud' }), st = run({ head: 'stud', joint: 'tapped', tapMat: 'S355', engage: 16 }), tp = run({ joint: 'tapped', tapMat: 'S355', engage: 16 });
+  near(s2.res.dSK, 5 / (E * s2.g.Ad3) + 4 / (E * s2.g.AN), 1e-9, 'stud: thread and nut in place of the head');
+  ok(s2.emb.nThread === 2 && st.emb.nThread === 2 && tp.emb.nThread === 1, 'stud: two threads settle');
+  near(s2.lenInfo.lReq, s2.lK + 2 * 8.4 + 4 * 1.5, 1e-9, 'stud with two nuts: length'); near(st.lenInfo.lReq, st.lK + 16 + 8.4 + 3, 1e-9, 'stud in a tapped hole: length');
+  near(st.MA, tp.MA, 1e-9, 'a nut with the same bearing face needs the same torque'); ok(/^Tightened nut on/.test(st.pressures[0].where), 'stud: pressure under the nut');
+  // inputs
+  const IN = globalThis.BJ_INPUTS, bad = o => IN.errors(stateFrom(o)).map(e => e.key).join();
+  ok(bad({ boltForm: 'necked' }) === 'neckD,neckL' && bad({ boltForm: 'hollow' }) === 'bore' && bad({ boltForm: 'both', neckD: 7, neckL: 9, bore: 6 }) === 'bore' && bad({ boltForm: 'necked', neckD: 11, neckL: 9 }) === 'neckD' && !bad({ boltForm: 'both', neckD: 7, neckL: 9, bore: 4 }), 'bolt shape: wrong inputs are blocked');
+  const long = { boltForm: 'necked', neckD: 7, neckL: 90 }; ok(IN.warnings(stateFrom(long), run(long)).some(t => /neck together/.test(t)), 'a neck longer than the clamped parts is reported');
+  ok(run({ patOn: true, patType: 'custom', patPts: '-50 0\n50 0\n0 60 M8', patFz: 9, boltForm: 'necked', neckD: 7, neckL: 16 }).valid, 'mixed pattern with a necked bolt');
+}
 // ---- calculation report ----
 {
   const fs = require('fs'), path = require('path'), h = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), app = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');

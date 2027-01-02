@@ -22,6 +22,7 @@
     bolt: d => `Must be larger than the bolt: above ${d} mm.`,
     weak: 'Cannot be above the tensile strength.',
     pitch: x => `Must be at most ${x} mm for this thread.`,
+    wall: x => `Must be at most ${x} mm, so that enough wall is left.`,
     two: 'The pattern needs at least two bolts.',
   };
 
@@ -45,6 +46,7 @@
   const ecc = s => !!s.eccOn, nasa = s => !!s.nasa;
   const insert = s => s.joint === 'insert';
   const ownCls = s => s.cls === 'own', ownDim = s => !!s.ownDim, ownNut = s => ownDim(s) && s.joint === 'nut';
+  const neck = s => s.boltForm === 'necked' || s.boltForm === 'both', bored = s => s.boltForm === 'hollow' || s.boltForm === 'both';
   const ownFriction = s => s.friction === 'custom';
 
   // [field, when it is shown, what an empty field means, rule]
@@ -61,6 +63,9 @@
     ['dimNutDw', ownNut, BLANK, above(0)],
     ['dimNutM', ownNut, BLANK, above(0)],
     ['shank', always, BLANK, min(0)],
+    ['neckD', neck, REQUIRED, above(0)],
+    ['neckL', neck, REQUIRED, above(0)],
+    ['bore', bored, REQUIRED, above(0)],
     ['dhCustom', s => s.holeFit === 'custom', REQUIRED, any],
     ['DA', always, BLANK, min(0)],
     ['engage', s => s.joint === 'tapped' || insert(s), REQUIRED, above(0)],
@@ -162,6 +167,12 @@
     const d = root.BJ_CALC.findThread(s.thread).d;
     if (both('clsRp', 'clsRm') && +s.clsRp > +s.clsRm) add('clsRp', T.weak);
     if (shown.has('dimP') && !bad.has('dimP') && +s.dimP > 0.25 * d) add('dimP', T.pitch(0.25 * d));
+    if (shown.has('neckD') && !bad.has('neckD') && !(+s.neckD >= 0.5 * d && +s.neckD <= d)) add('neckD', T.between(0.5 * d, d));
+    if (shown.has('bore') && !bad.has('bore')) {
+      const P = ownDim(s) && +s.dimP > 0 && !bad.has('dimP') ? +s.dimP : root.BJ_CALC.findThread(s.thread).P, d3 = root.BJ_CALC.threadGeometry(d, P).d3;
+      const most = Math.floor(8 * Math.min(d3, neck(s) && !bad.has('neckD') ? +s.neckD : d3)) / 10;
+      if (+s.bore > most) add('bore', T.wall(most));
+    }
     if (!empty(s.edgeE) && !bad.has('edgeE') && !(+s.edgeE > d / 2)) add('edgeE', T.above(d / 2));
     for (const key of ['dimDw', 'dimNutDw', 'dhCustom', 'insD']) if (!empty(s[key]))
       if (shown.has(key) && !bad.has(key) && !(+s[key] > d)) add(key, T.bolt(d));
@@ -177,6 +188,7 @@
     const out = [], dT = +s.dT || 0;
     if (dT > HOT || dT < COLD) out.push(`Temperature change of ${dT} K: the calculation covers the expansion of the parts, but uses strengths at room temperature. Hot materials lose strength and preload, and cold ones can become brittle. Check the bolt and part materials at the working temperature.`);
     if (+s.shank > r.lK) out.push(`The plain shank (${+s.shank} mm) is longer than the clamped parts (${root.BJ_CALC.fmtN(r.lK, 1)} mm), so the thread ends before the parts are clamped. The calculation uses the clamped length. Choose a shorter shank.`);
+    else if (neck(s) && (+s.shank || 0) + +s.neckL > r.lK + 1e-9) out.push(`The plain shank and the neck together (${(+s.shank || 0) + +s.neckL} mm) are longer than the clamped parts (${root.BJ_CALC.fmtN(r.lK, 1)} mm). The calculation uses the clamped length. Choose a shorter neck.`);
     return out;
   }
 

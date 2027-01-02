@@ -76,7 +76,13 @@
         if (k === 'friction') copyFriction();
         if (k === 'thread') {
           if (state.ownDim && [state.dimP, state.dimDw, state.dimNutDw, state.dimNutM].some(v => +v > 0)) { state.ownDim = false; toast('Own dimensions switched off: they belong to the previous thread.'); }
+          if (state.boltForm !== 'full') { state.boltForm = 'full'; toast('Bolt shape set back to standard: its dimensions belong to the previous thread.'); }
           adaptToThread();
+        }
+        if (k === 'boltForm') {   // usual proportions as a start
+          const t = C.findThread(state.thread), d3 = C.threadGeometry(t.d, t.P).d3, lK = lastResult && lastResult.valid ? lastResult.lK : 2 * t.d, one = x => Math.round(x * 10) / 10;
+          if (/necked|both/.test(state.boltForm)) { if (!(+state.neckD > 0)) state.neckD = one(0.9 * d3); if (!(+state.neckL > 0)) state.neckL = Math.max(1, Math.round(0.7 * (lK - (+state.shank || 0)))); }
+          if (/hollow|both/.test(state.boltForm) && !(+state.bore > 0)) state.bore = one(0.4 * d3);
         }
         if (k === 'hcLen') state.hcLen = parseFloat(el.value);
         update(el);
@@ -659,6 +665,7 @@
     const esv = state.joint !== 'nut';
     const show = {
       'own-cls': state.cls === 'own', 'own-dim': !!state.ownDim, 'own-nut': !!state.ownDim && !esv,
+      neck: /necked|both/.test(state.boltForm), bore: /hollow|both/.test(state.boltForm), form: state.boltForm !== 'full',
       washer: state.washer !== 'none',
       'washer-nut': state.washer !== 'none' && !esv,
       'dh-custom': state.holeFit === 'custom',
@@ -827,7 +834,7 @@
     $('#thread-detail').innerHTML = DR.threadDetail(r);
     $('#thread-metrics').innerHTML = metrics([
       ['Pitch Ø d<sub>2</sub>', f(r.g.d2, 3) + ' mm'], ['Minor Ø d<sub>3</sub>', f(r.g.d3, 3) + ' mm'],
-      ['Stress area A<sub>S</sub>', f(r.g.As, 1) + ' mm²'], ['Head bearing Ø d<sub>W</sub>', f(r.dW, 2) + ' mm'],
+      ['Stress area A<sub>S</sub>', f(r.g.As, 1) + ' mm²'], ...(r.form ? [['Weakest section A<sub>0</sub>', f(r.g.A0, 1) + ' mm²']] : []), ['Head bearing Ø d<sub>W</sub>', f(r.dW, 2) + ' mm'],
       ['Clearance hole d<sub>h</sub>', f(r.dh, 1) + ' mm'], ['Bolt length', (r.lenInfo.lStd ? r.lenInfo.lStd + ' mm' : '—'), 'needs ' + f(r.lenInfo.lReq, 1) + ' mm'],
     ]);
     $('#friction-chart').innerHTML = DR.frictionChart(r);
@@ -1044,7 +1051,7 @@
     const s = r.strip;
     const head = '<thead><tr><th class="left">Failure mode</th><th>τ<sub>B</sub> (MPa)</th><th>Shear area (mm²)</th><th>Strength (kN)</th><th>vs. bolt break</th></tr></thead>';
     const rows = s.modes.map(m => `<tr class="${m === s.weakest ? 'hl' : ''}"><td class="left">${m.label}${m === s.weakest ? ' <span class="badge">weakest</span>' : ''}</td><td>${f(m.tau, 0)}</td><td>${f(m.A, 0)}</td><td class="strong">${f(m.F / 1000, 1)}</td><td>${f(m.F / s.Fbreak * 100, 0)} %</td></tr>`).join('') +
-      `<tr><td class="left">${s.strict ? 'Strongest bolt breaks: 1.2·A<sub>S</sub>·R<sub>m</sub>' : 'Bolt tensile break A<sub>S</sub>·R<sub>m</sub>'}</td><td></td><td>${f(r.g.As, 1)}</td><td class="strong">${f(s.Fbreak / 1000, 1)}</td><td>100 %</td></tr>`;
+      `<tr><td class="left">${(s.strict ? 'Strongest bolt breaks: 1.2·A<sub>S</sub>·R<sub>m</sub>' : 'Bolt tensile break A<sub>S</sub>·R<sub>m</sub>').replace('A<sub>S', r.form ? 'A<sub>0' : 'A<sub>S')}</td><td></td><td>${f(r.g.A0, 1)}</td><td class="strong">${f(s.Fbreak / 1000, 1)}</td><td>100 %</td></tr>`;
     $('#strip').innerHTML = head + '<tbody>' + rows + '</tbody>';
     $('#strip-note').hidden = !s.strict;
     $('#strip-badge').textContent = 'engagement ' + f(r.Le, 1) + ' mm = ' + f(r.Le / r.g.d, 2) + ' d';
@@ -1057,7 +1064,10 @@
     const g = r.g, kN = x => f(x / 1000, 2) + ' kN', N = (x, d) => f(x, d);
     const S = [];
     const OPX = r.ecc && r.ecc.open && r.ecc.open.atMin ? r.ecc.open : null;
-    const step = (id, title, rows, note) => S.push(`<section class="calc-step"><h3><span class="sid">${id}</span>${title}</h3><table class="ftable">${rows.map(([a, b, c]) => `<tr><td class="fl">${a}</td><td class="fs">${b || ''}</td><td class="fr">${c || ''}</td></tr>`).join('')}</table>${note ? `<p class="hint">${note}</p>` : ''}</section>`);
+    // necked or hollow bolts: the weakest section A_0 (d_0, d_i) stands in for A_S (d_S) in every step after R0
+    const weak = h => (!r.form ? h : h.replace(/π·d<sub>S<\/sub>³\/\(8·/g, 'A<sub>0</sub>·d<sub>0</sub>/(2·').replace(/π d<sub>S<\/sub>³\/16/g, r.form.hollow ? 'π(d<sub>0</sub>⁴ − d<sub>i</sub>⁴)/(16 d<sub>0</sub>)' : 'π d<sub>0</sub>³/16')
+      .replace(/A<sub>S<\/sub>/g, 'A<sub>0</sub>').replace(/([^A-Za-z]|^)d<sub>S<\/sub>/g, '$1d<sub>0</sub>'));
+    const step = (id, title, rows, note) => S.push((id === 'R0' ? x => x : weak)(`<section class="calc-step"><h3><span class="sid">${id}</span>${title}</h3><table class="ftable">${rows.map(([a, b, c]) => `<tr><td class="fl">${a}</td><td class="fs">${b || ''}</td><td class="fr">${c || ''}</td></tr>`).join('')}</table>${note ? `<p class="hint">${note}</p>` : ''}</section>`));
 
     const PT = r.pat;
     if (PT) {
@@ -1124,7 +1134,7 @@
       step('T-stub', 'Plastic T-stub, EN 1993-1-8 Table 6.2 (per bolt = half T-stub)', [
         ['m = b − 0.8·r, n = min(a, 1.25·m)', N(PY.b, 1) + ' − 0.8·' + N(E.r, 1) + '; min(' + N(PY.a, 1) + ', ' + N(1.25 * E.m, 1) + ')', 'm = ' + N(E.m, 1) + ', n = ' + N(E.n, 1) + ' mm'],
         ['M<sub>pl,Rd</sub> = 0.25·l<sub>eff</sub>·t²·f<sub>y</sub>/γ<sub>M0</sub>, l<sub>eff</sub> = w', '0.25·' + N(PY.w, 1) + '·' + N(PY.t, 1) + '²·' + N(PY.mat.Rp, 0), N(E.Mpl / 1000, 1) + ' N·m'],
-        ['F<sub>t,Rd</sub> = 0.9·f<sub>ub</sub>·A<sub>s</sub>/γ<sub>M2</sub>', '0.9·' + N(r.bc.Rm, 0) + '·' + N(g.As, 1) + '/1.25', kN(E.FtRd)],
+        ['F<sub>t,Rd</sub> = 0.9·f<sub>ub</sub>·A<sub>s</sub>/γ<sub>M2</sub>', '0.9·' + N(r.bc.Rm, 0) + '·' + N(g.A0, 1) + '/1.25', kN(E.FtRd)],
         ['L<sub>b</sub>* = 8.8·m³·A<sub>s</sub>/(l<sub>eff</sub>·t³)', 'L<sub>b</sub> = l<sub>K</sub> + (k + m<sub>nut</sub>)/2 = ' + N(E.Lb, 1) + ' mm', N(E.LbStar, 1) + ' mm → ' + (E.prying ? 'prying' : 'no prying')],
       ].concat(E.prying ? [
         ['Mode 1: F = 2·M<sub>pl</sub>/m', '', kN(E.modes[0].F)],
@@ -1169,6 +1179,7 @@
       ['d<sub>S</sub> = (d<sub>2</sub> + d<sub>3</sub>) / 2', '(' + N(g.d2, 3) + ' + ' + N(g.d3, 3) + ') / 2', N(g.ds, 3) + ' mm'],
       ['A<sub>S</sub> = π/4 · d<sub>S</sub>²', 'π/4 · ' + N(g.ds, 3) + '²', N(g.As, 2) + ' mm²'],
       ['A<sub>d3</sub> = π/4 · d<sub>3</sub>²', '', N(g.Ad3, 2) + ' mm²'],
+      ...(r.form ? [['A<sub>0</sub> = π/4 · (d<sub>0</sub>² − d<sub>i</sub>²)', 'π/4 · (' + N(g.d0, 3) + '² − ' + N(g.di, 3) + '²)', N(g.A0, 2) + ' mm²']] : []),
       ['R<sub>p0.2</sub>, R<sub>m</sub> (' + (r.bc.own ? r.bc.label : r.bc.key) + ')', '', N(r.bc.Rp, 0) + ', ' + N(r.bc.Rm, 0) + ' MPa'],
     ]);
     step('R1', 'Tightening factor', [
@@ -1182,10 +1193,12 @@
     const lay = r.layers.map(l => f(l.t) + '/' + f(l.E / 1000, 0)).join(' + ');
     step('R3', 'Resilience of bolt and clamped parts, load factor', [
       r.cut ? ['z<sub>m</sub> = (d<sub>k</sub> − (d<sub>W</sub> + d<sub>h</sub>)/2) / 2 (countersunk head: l<sub>K</sub> starts at this depth)', '(' + N(r.head.dkt, 2) + ' − (' + N(r.dW, 2) + ' + ' + N(r.dh, 2) + ')/2) / 2', N(r.cut.zm, 2) + ' mm'] : null,
-      ['δ<sub>SK</sub> = l<sub>SK</sub> / (E<sub>S</sub>·A<sub>N</sub>)', N(res.lSK, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.AN, 2) + ')', sci(res.dSK) + ' mm/N'],
-      res.ls > 0 ? ['δ<sub>1</sub> = l<sub>1</sub> / (E<sub>S</sub>·A<sub>N</sub>)', N(res.ls, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.AN, 2) + ')', sci(res.dShank) + ' mm/N'] : null,
-      ['δ<sub>Gew</sub> = l<sub>Gew</sub> / (E<sub>S</sub>·A<sub>d3</sub>)', N(res.lGew, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.Ad3, 2) + ')', sci(res.dGew) + ' mm/N'],
-      ['δ<sub>G</sub> = 0.5d / (E<sub>S</sub>·A<sub>d3</sub>)', N(res.lG, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.Ad3, 2) + ')', sci(res.dG) + ' mm/N'],
+      r.stud ? ['δ<sub>SK</sub> = 0.5d / (E<sub>S</sub>·A<sub>d3</sub>) + 0.4d / (E<sub>S</sub>·A<sub>N</sub>) (tightened nut)', '', sci(res.dSK) + ' mm/N']
+        : ['δ<sub>SK</sub> = l<sub>SK</sub> / (E<sub>S</sub>·A<sub>N</sub>)', N(res.lSK, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.AN - g.hole, 2) + ')', sci(res.dSK) + ' mm/N'],
+      res.ls > 0 ? ['δ<sub>1</sub> = l<sub>1</sub> / (E<sub>S</sub>·A<sub>N</sub>)', N(res.ls, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.AN - g.hole, 2) + ')', sci(res.dShank) + ' mm/N'] : null,
+      res.lT > 0 ? ['δ<sub>T</sub> = l<sub>T</sub> / (E<sub>S</sub>·A<sub>T</sub>)', N(res.lT, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(Math.PI / 4 * r.form.dT ** 2 - g.hole, 2) + ')', sci(res.dNeck) + ' mm/N'] : null,
+      ['δ<sub>Gew</sub> = l<sub>Gew</sub> / (E<sub>S</sub>·A<sub>d3</sub>)', N(res.lGew, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.Ad3 - g.hole, 2) + ')', sci(res.dGew) + ' mm/N'],
+      ['δ<sub>G</sub> = 0.5d / (E<sub>S</sub>·A<sub>d3</sub>)', N(res.lG, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.Ad3 - g.hole, 2) + ')', sci(res.dG) + ' mm/N'],
       ['δ<sub>M</sub> = l<sub>M</sub> / (E<sub>M</sub>·A<sub>N</sub>)', N(res.lM, 2) + ' / (' + N(res.EM, 0) + '·' + N(g.AN, 2) + ')', sci(res.dM) + ' mm/N'],
       res.dC > 0 ? ['δ<sub>C</sub> = (h − s) / F<sub>flat</sub> conical spring washer', '(' + N(r.lock.h, 2) + ' − ' + N(r.lock.t, 2) + ') / ' + N(r.lock.Fflat, 0), sci(res.dC) + ' mm/N' + (res.springAlways ? ' (in δ<sub>S</sub>)' : ' (only after settling to F<sub>flat</sub>)')] : null,
       ['<b>δ<sub>S</sub></b> = Σ δ<sub>i</sub>', '', '<b>' + sci(res.deltaS) + ' mm/N</b>'],
@@ -1209,11 +1222,12 @@
     ]);
     step('R5', 'Minimum and maximum assembly preload', [
       ['F<sub>M,erf</sub> = F<sub>K,erf</sub> + (1 − Φ<sub>n</sub>)·F<sub>A</sub> + F<sub>Z</sub> + ΔF<sub>Vth,loss</sub>', kN(r.FKerf) + ' + ' + N(1 - r.Phi, 3) + '·' + kN(r.FAmax) + ' + ' + kN(r.FZ) + ' + ' + kN(r.thLoss), '<b>' + kN(r.FMerf) + '</b>'],
-      ['F<sub>M,zul</sub> = A<sub>S</sub>·ν·R<sub>p0.2</sub> / √(1 + 3[1.5·(d<sub>2</sub>/d<sub>S</sub>)·(P/(π d<sub>2</sub>) + 1.155 μ<sub>G,min</sub>)]²)', N(g.As, 1) + '·' + N(r.nu, 2) + '·' + N(r.bc.Rp, 0) + ' / √(…), μ<sub>G,min</sub> = ' + N(r.muGmin, 2), kN(r.FMzulNu)],
+      ['F<sub>M,zul</sub> = A<sub>S</sub>·ν·R<sub>p0.2</sub> / √(1 + 3[1.5·(d<sub>2</sub>/d<sub>S</sub>)·(P/(π d<sub>2</sub>) + 1.155 μ<sub>G,min</sub>)]²)', N(g.A0, 1) + '·' + N(r.nu, 2) + '·' + N(r.bc.Rp, 0) + ' / √(…), μ<sub>G,min</sub> = ' + N(r.muGmin, 2), kN(r.FMzulNu)],
+      r.form && r.form.hollow ? ['1.5 → 1.5·(1 − (d<sub>i</sub>/d<sub>0</sub>)²) / (1 − (d<sub>i</sub>/d<sub>0</sub>)³) (hollow bolt)', 'd<sub>i</sub>/d<sub>0</sub> = ' + N(g.di / g.d0, 3), N(1.5 * (1 - (g.di / g.d0) ** 2) / (1 - (g.di / g.d0) ** 3), 3)] : null,
       ['F<sub>M,max</sub>', state.mode === 'torque' ? 'M<sub>A</sub> / K(μ<sub>min</sub>)' : '= F<sub>M,zul</sub>', '<b>' + kN(r.FMmax) + '</b>'],
       ['F<sub>M,min</sub> = F<sub>M,max</sub> / α<sub>A</sub>' + (r.torqueMethod ? ' (≤ M<sub>A</sub>/K(μ<sub>max</sub>))' : ''), kN(r.FMmax) + ' / ' + N(r.aA, 2) + (r.torqueMethod ? '; M<sub>A</sub>/K(μ<sub>max</sub>) = ' + kN(r.FMatMuMax) : ''), '<b>' + kN(r.FMmin) + '</b>'],
       ['Check F<sub>M,min</sub> ≥ F<sub>M,erf</sub>', kN(r.FMmin) + ' vs ' + kN(r.FMerf), r.FMmin >= r.FMerf ? '<span class="status ok">✓</span>' : '<span class="status error">✕</span>'],
-    ]);
+    ].filter(Boolean));
     step('R8', 'Working stress', [
       OPX && OPX.atMax.open ? ['F<sub>S,max</sub> = F<sub>S</sub>(F<sub>A,max</sub>) of the opened joint at F<sub>M,max</sub> + ΔF<sub>Vth,gain</sub>', 'opens at ' + kN(OPX.FabMax) + '; linear would give ' + kN(OPX.FSmaxLin), kN(r.FSmax)]
         : ['F<sub>S,max</sub> = F<sub>M,max</sub> + Φ<sub>n</sub>·F<sub>A</sub> + ΔF<sub>Vth,gain</sub>', kN(r.FMmax) + ' + ' + N(r.Phi, 4) + '·' + kN(r.FAmax) + ' + ' + kN(r.thGain), kN(r.FSmax)],
@@ -1225,7 +1239,7 @@
       ['S<sub>F</sub> = R<sub>p0.2</sub> / σ<sub>red,B</sub> ≥ 1.0', N(r.bc.Rp, 0) + ' / ' + N(r.sigRedB, 0), '<b>' + N(r.SF, 2) + '</b>'],
     ]);
     step('R9', 'Alternating stress (fatigue)', [
-      OPX && OPX.atMin.open ? ['σ<sub>a</sub> = (σ<sub>S</sub>(F<sub>A,max</sub>) − σ<sub>S</sub>(F<sub>A,min</sub>)) / 2, opened joint at F<sub>V,min</sub> (tension + bending)', 'closed-joint formula would give ' + N(OPX.sigAlin, 1) + ' MPa', N(r.sigA, 1) + ' MPa'] : r.ecc && r.ecc.MB && !(r.FAmax > 0) ? ['σ<sub>a</sub> = β<sub>P</sub>·M<sub>B</sub>·E<sub>S</sub>·d<sub>S</sub> / (4·l<sub>ers</sub>), moment between 0 and M<sub>B</sub>', '', N(r.sigA, 1) + ' MPa'] : [(r.ecc && r.bendFactor !== 1 ? 'σ<sub>a</sub> = k<sub>b</sub>·' : 'σ<sub>a</sub> = ') + 'Φ<sub>n</sub>·(F<sub>A,max</sub> − F<sub>A,min</sub>) / (2·A<sub>S</sub>)', (r.ecc && r.bendFactor !== 1 ? N(r.bendFactor, 2) + '·' : '') + N(r.Phi, 4) + '·(' + kN(r.FAmax) + ' − ' + kN(r.FAmin) + ') / (2·' + N(g.As, 1) + ')', N(r.sigA, 1) + ' MPa'],
+      OPX && OPX.atMin.open ? ['σ<sub>a</sub> = (σ<sub>S</sub>(F<sub>A,max</sub>) − σ<sub>S</sub>(F<sub>A,min</sub>)) / 2, opened joint at F<sub>V,min</sub> (tension + bending)', 'closed-joint formula would give ' + N(OPX.sigAlin, 1) + ' MPa', N(r.sigA, 1) + ' MPa'] : r.ecc && r.ecc.MB && !(r.FAmax > 0) ? ['σ<sub>a</sub> = β<sub>P</sub>·M<sub>B</sub>·E<sub>S</sub>·d<sub>S</sub> / (4·l<sub>ers</sub>), moment between 0 and M<sub>B</sub>', '', N(r.sigA, 1) + ' MPa'] : [(r.ecc && r.bendFactor !== 1 ? 'σ<sub>a</sub> = k<sub>b</sub>·' : 'σ<sub>a</sub> = ') + 'Φ<sub>n</sub>·(F<sub>A,max</sub> − F<sub>A,min</sub>) / (2·A<sub>S</sub>)', (r.ecc && r.bendFactor !== 1 ? N(r.bendFactor, 2) + '·' : '') + N(r.Phi, 4) + '·(' + kN(r.FAmax) + ' − ' + kN(r.FAmin) + ') / (2·' + N(g.A0, 1) + ')', N(r.sigA, 1) + ' MPa'],
       ['σ<sub>ASV</sub> = 0.85·(150/d + 45)', '0.85·(150/' + N(g.d) + ' + 45)', N(r.sigASV, 1) + ' MPa'],
       state.rolledAfter ? ['σ<sub>ASG</sub> = (2 − F<sub>Sm</sub>/F<sub>0.2min</sub>)·σ<sub>ASV</sub>', '(2 − ' + kN(r.FSm) + '/' + kN(r.F02) + ')·' + N(r.sigASV, 1), N(r.sigASG, 1) + ' MPa'] : null,
       ['S<sub>D</sub> = σ<sub>AS</sub> / σ<sub>a</sub> ≥ 1.2', r.sigA > 0 ? N(r.sigAS, 1) + ' / ' + N(r.sigA, 1) : 'static load', '<b>' + (isFinite(r.SD) ? N(r.SD, 2) : '—') + '</b>'],
@@ -1266,7 +1280,7 @@
     if (s.C1 !== undefined) stripRows.push(['C<sub>1</sub> = 3.8(s/d) − (s/d)² − 2.61 (nut dilation)', 's/d = ' + N(r.nut.s / g.d, 3), N(s.C1, 3)]);
     if (s.RS) stripRows.push(['R<sub>S</sub> (strength ratio of internal and bolt thread)', '', N(s.RS, 3)]);
     s.modes.forEach(m => stripRows.push(['F = τ<sub>B</sub>·A<sub>SG</sub>·C<sub>' + (s.strict && m.key === 'bolt' ? 2 : 3) + '</sub>: ' + m.label, N(m.tau, 0) + '·' + N(m.A, 0) + '·' + (s.strict ? N(m.C, 3) : '0.9') + (m.key === 'nut' ? '·C<sub>1</sub>' : ''), kN(m.F)]));
-    stripRows.push([s.strict ? 'F<sub>B</sub> = 1.2·A<sub>S</sub>·R<sub>m</sub> (strongest bolt breaks)' : 'F<sub>B</sub> = A<sub>S</sub>·R<sub>m</sub> (bolt breaks)', (s.strict ? '1.2·' : '') + N(g.As, 1) + '·' + N(r.bc.Rm, 0), kN(s.Fbreak)]);
+    stripRows.push([s.strict ? 'F<sub>B</sub> = 1.2·A<sub>S</sub>·R<sub>m</sub> (strongest bolt breaks)' : 'F<sub>B</sub> = A<sub>S</sub>·R<sub>m</sub> (bolt breaks)', (s.strict ? '1.2·' : '') + N(g.A0, 1) + '·' + N(r.bc.Rm, 0), kN(s.Fbreak)]);
     step('Thread', 'Thread stripping', stripRows, 'The joint should fail by bolt fracture (visible, ductile), not by stripping: weakest thread ≥ F<sub>B</sub>.');
     const NS = r.nasa;
     if (NS) {

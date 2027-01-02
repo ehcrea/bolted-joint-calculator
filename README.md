@@ -18,6 +18,7 @@ A browser-based tool for engineers, makers, designers and students to **size and
 - **Fatigue**: alternating stress against the thread endurance limit, rolled before or after heat treatment
 - **Surface pressure** under the head, nut and washers against the limiting pressure p<sub>G</sub> of each material
 - **Thread stripping and engagement length** for a nut, a tapped hole, a **Heli-Coil** (wire thread insert, STI hole) or a **solid threaded insert**: strength of each thread against the bolt breaking load and the engagement length needed for the bolt to break first
+- **Studs, necked-down and hollow bolts**: stresses, breaking load and fatigue use the weakest section A<sub>0</sub>; a stud has a tightened nut in place of the head
 - **Countersunk heads**: friction on the 90° cone, clamp length from the middle of the bearing face, and a head check at 80 % of the thread's strength (ISO 10642)
 - **Bolt length** from clamp length and engagement, rounded to a standard length
 - **Bolt patterns**: circular, rectangular or **custom bolt positions** (pasted x, y list from any origin, general Σxy solution for unsymmetric patterns) with **mixed bolt sizes, property classes, joint types and clamped parts** (nut, tapped, Heli-Coil, insert in one pattern, named part stacks such as a thicker boss at some bolts; tension shared by joint stiffness, shear by stress area, every bolt type checked with VDI 2230) with forces and moments on the flange; rigid-flange load distribution (centroid model for closed joints, heel model for opened joints) or a **flexible flange** (beam or **2-D plate** on elastic bolt supports with the VDI 2230 joint stiffness, optionally on a **flexible base plate** supported along its edge or bedded on an elastic foundation, compared with the rigid result, flange and base bending checks, deflection map), off-centre axial load, plan view with the tension and shear on each bolt, and the most loaded bolt checked with all the methods above
@@ -61,9 +62,10 @@ Values marked ~ are typical estimates and not from VDI 2230: check them against 
 
 ## Validation
 
-The *Validation* section of the page calculates three examples of VDI 2230 Part 1 (Annex B) live and shows them next to published results; the tests check every value.
+The *Validation* section of the page calculates five examples of VDI 2230 Part 1 (Annex B) live and shows them next to published results; the tests check every value.
 
 - **B1, B2 and B5**, as recalculated by the independent program [HEXAGON SR1+](https://hexagon.de/rs/vdibspe.htm): highest preload, torque and surface pressure agree within 1 %, bolt resilience within 2.6 % (the program uses E = 210 GPa for the bolt, this calculator 205 GPa)
+- **B3 (hollow bolt) and B4 (necked-down bolt)**, compared step by step with the same program, because errors are [reported](https://hexagon.de/rs/vdi2230f.htm) in the printed examples: preload and torque agree within 0.2 %; the page explains the larger differences
 - **Preload and torque table** for M4 to M36 after VDI 2230 ([Würth Industrie](https://prueflabor.wuerth-industrie.com/web/media/en/pictures/wuerthindustrie/technikportal/dinokapitel/Kapitel_06_DINO_techn_Teil.pdf)): 315 cases, preload within 1.3 %, torque within 2.1 %, leaving out two torques that look like misprints
 - **Thread engagement** needed in B1 and B5: within 1 %, with 1.2·R<sub>m</sub> for the bolt, the least favourable 6H/6h tolerances and 2·P for incomplete threads
 - **Known difference:** the standard prints 12.5 MPa for the alternating stress in B5, from a shortcut that mixes d<sub>3</sub> and d<sub>S</sub>; the full calculation gives 10.84 MPa
@@ -116,7 +118,7 @@ The tests check the stress areas against ISO 898-1, the permissible preload agai
 
 - Spanish pages and inch units / UNC-UNF threads, like the other ehcrea tools
 - Contact between flange and base outside the bolts (the plate model keeps every joint closed); T-stub effective lengths for end bolts and stiffened flanges (EN 1993-1-8 Tables 6.4–6.6: the tool uses l<sub>eff</sub> = w)
-- Per-layer cone model, reduced-shank (waisted) bolts
+- Per-layer cone model
 - Heat-set and press-in inserts for plastics and 3D prints, self-tapping screws in plastics
 - PDF report, unit converter and social image
 
