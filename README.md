@@ -33,6 +33,7 @@ A browser-based tool for engineers, makers, designers and students to **size and
 - **Joint diagram** (force against elongation) with F<sub>M,max</sub>, F<sub>V,min</sub>, F<sub>SA</sub>, F<sub>PA</sub> and F<sub>KR</sub>
 - **See what happens in your joint**: animations of the situations that apply (tightening, changing load, opening, slipping, prying, temperature, bolt patterns), and **Try it yourself** sliders to pull on the joint and change its preload
 - **Basic view** with the inputs every joint needs and a list of the standard values used for the rest; an input that differs from its standard value is always shown. **Undo**, **redo** and **reset** for the whole design
+- **Calculation report** to print or save as PDF: project details, all inputs, assumptions, checks, drawings and formulas
 - **Design checks** with a bar for the share of each limit used, and a plain-language explanation and remedy for every check
 - **ISO thread profile** with d, d<sub>2</sub>, d<sub>S</sub>, d<sub>3</sub> and the stress area A<sub>S</sub> compared with A<sub>d3</sub> and the nominal area
 - **Preload against friction** at the tightening torque, with the yield limit and the required preload

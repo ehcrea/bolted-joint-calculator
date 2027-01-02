@@ -789,6 +789,15 @@ for (const t of D.threadList()) {
   const tap = run({ joint: 'tapped', tapMat: '6082T6', engage: 24, plates: [{ mat: 'S235', t: 15 }] }); ok(tap.sb.parts.length === 2 && tap.sb.depth === tap.lK, 'tapped joint: the threaded part is checked too');
   ok(run({ plates: [{ mat: 'GJL250', t: 15 }, { mat: 'GJL250', t: 10 }] }).sb.worst.k <= 1, 'brittle part without plastic reserve');
 }
+// ---- calculation report ----
+{
+  const fs = require('fs'), path = require('path'), h = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), app = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
+  const form = h.slice(h.indexOf('id="report-form"'), h.indexOf('</form>', h.indexOf('id="report-form"')));
+  const names = [...form.matchAll(/name="(\w+)"/g)].map(m => m[1]).filter(n => n !== 'steps'), cells = [...h.matchAll(/data-rep="(\w+)"/g)].map(m => m[1]);
+  ok(names.length === 7 && names.slice().sort().join() === cells.slice().sort().join(), 'every report detail has a place in the report');
+  ok(/REPORT = 'bolt\.report'/.test(app) && /JSON\.stringify\(state\)/.test(app.match(/function encodeHash.*/)[0]), 'report details are not part of the design or its link');
+  ok(h.includes('VDI 2230 method · ' + h.match(/Bolted Joint Calculator (v[\d.]+)</)[1]), 'the report names the version of the page');
+}
 // ---- page order: verdict, messages, checks; formulas folded ----
 {
   const h = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8'), at = x => h.indexOf(`id="${x}"`);

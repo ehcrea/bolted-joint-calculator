@@ -28,8 +28,8 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="../css/style.css?v=56">
-  <link rel="stylesheet" href="../css/suite.css?v=56">
+  <link rel="stylesheet" href="../css/style.css?v=57">
+  <link rel="stylesheet" href="../css/suite.css?v=57">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -48,7 +48,7 @@
     <div class="toolbar">
       <button type="button" class="btn btn-primary" id="examples-open">Examples</button>
       <button data-more type="button" class="btn" id="share" title="Copy a link containing this design">Copy link</button>
-      <button data-more type="button" class="btn" id="print" title="Print this page">Print</button>
+      <button data-more type="button" class="btn" id="report-open" title="Make a calculation report to print or save as PDF">Report</button>
       <button type="button" class="btn" id="help-open" title="How to use this calculator">Help</button>
       <button data-more type="button" class="btn" id="about-open" title="About this calculator">About</button>
       <label class="lang">
@@ -396,6 +396,17 @@
         <button type="button" class="btn btn-icon" id="lesson-close" title="Close" aria-label="Close this note">✕</button>
       </div>
 
+      <div class="rep-only" id="report-head">
+        <h1>Calculation report</h1>
+        <p class="rep-sub">Bolted joint after VDI 2230 Part 1</p>
+        <table class="rep-meta"><tbody>
+          <tr><th>Project</th><td translate="no" data-rep="project"></td><th>Date</th><td translate="no" data-rep="date"></td></tr>
+          <tr><th>Joint or drawing no.</th><td translate="no" data-rep="joint"></td><th>Revision</th><td translate="no" data-rep="rev"></td></tr>
+          <tr><th>Calculated by</th><td translate="no" data-rep="by"></td><th>Checked by</th><td translate="no" data-rep="chk"></td></tr>
+          <tr id="report-note"><th>Remarks</th><td colspan="3" translate="no" data-rep="note"></td></tr>
+        </tbody></table>
+      </div>
+
       <div class="card hero" id="hero">
         <div class="hero-main">
           <div class="hero-label">Tighten to <span class="sym">(torque M<sub>A</sub>)</span></div>
@@ -405,6 +416,14 @@
         <dl class="hero-side" id="hero-side"></dl>
         <div class="verdict" id="verdict"></div>
         <div class="status-chip" id="status-chip"></div>
+      </div>
+
+      <div class="rep-only" id="report-in">
+        <h2>Inputs</h2>
+        <div id="report-inputs" translate="no"></div>
+        <h2>Basis and assumptions</h2>
+        <ul><li>The method follows VDI 2230 Part 1 (2015) for one bolt. For a bolt pattern, the most loaded bolt is checked.</li><li>Strengths apply at room temperature. A temperature change only affects the preload.</li><li>Friction should carry the transverse load. Bolt shear and hole bearing are a second safeguard.</li><li>Fatigue is checked for endless life, with constant load cycles.</li><li>Values marked ~ are typical estimates. Check them, and the friction values, against the supplier’s data.</li><li>A qualified engineer should review the result before it is used.</li></ul>
+        <p><span translate="no">Bolted Joint Calculator v0.5</span> · <a id="report-link" href="#">Open this design in the calculator</a></p>
       </div>
 
       <div class="card issues" id="issues" hidden></div>
@@ -682,7 +701,7 @@
       <li><b>Your last joint is kept</b> in this browser, on this device. It is not sent anywhere.</li>
       <li><b>Copy link</b> puts all inputs into a web address. Save it to come back to a joint, or send it to a colleague. Anyone with the link can see the inputs.</li>
       <li><b>Undo</b>, <b>Redo</b> and <b>Reset</b> above the inputs: go back one step, also after loading an example or opening a link that replaced your joint. The steps are kept until you close or reload the page.</li>
-      <li><b>Print</b> prints the results with all calculation steps. Choose <i>Save as PDF</i> in the print window for a report.</li>
+      <li><b>Report</b> makes a calculation report with your project details, all inputs, assumptions, checks, drawings and formulas. Choose <i>Save as PDF</i> in the print window to get a file.</li>
       <li><b>Install app</b> opens the calculator in its own window. It also works without internet. If you do not see the button, the About page explains how to install it.</li>
     </ul>
 
@@ -843,6 +862,27 @@
     </details>
   </dialog>
 
+  <dialog class="about report" id="report" aria-labelledby="report-title">
+    <form method="dialog"><button class="btn btn-icon about-close" title="Close" aria-label="Close report details">✕</button></form>
+    <h2 id="report-title">Calculation report</h2>
+    <p>These details appear at the top of the report. They stay in this browser and are not part of a copied link.</p>
+    <form id="report-form">
+      <div class="grid2">
+        <label>Project<input type="text" maxlength="80" name="project"></label>
+        <label>Joint or drawing no.<input type="text" maxlength="80" name="joint"></label>
+        <label>Revision<input type="text" maxlength="80" name="rev"></label>
+        <label>Date<input type="date" maxlength="80" name="date"></label>
+        <label>Calculated by<input type="text" maxlength="80" name="by"></label>
+        <label>Checked by<input type="text" maxlength="80" name="chk"></label>
+      </div>
+      <label>Remarks<textarea name="note" rows="3" maxlength="1000"></textarea></label>
+      <label class="check"><input type="checkbox" name="steps" checked> Include all formulas</label>
+      <p class="hint">For a file, choose “Save as PDF” in the print window.</p>
+      <p class="field-err" id="report-no" hidden>There is no result to report yet: correct the marked inputs first.</p>
+      <div class="report-acts"><button type="submit" class="btn btn-primary" id="report-go">Print or save as PDF</button><button type="button" class="btn" id="report-clear">Clear details</button></div>
+    </form>
+  </dialog>
+
   <dialog class="about gallery" id="examples" aria-labelledby="examples-title">
     <form method="dialog"><button class="btn btn-icon about-close" title="Close" aria-label="Close">✕</button></form>
     <h2 id="examples-title">Examples</h2>
@@ -854,18 +894,18 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="../js/i18n/tr.js?v=56"></script>
-  <script src="../js/i18n.js?v=56"></script>
-  <script src="../js/data.js?v=56"></script>
-  <script src="../js/calc.js?v=56"></script>
-  <script src="../js/presets.js?v=56"></script>
-  <script src="../js/guide.js?v=56"></script>
-  <script src="../js/drawing.js?v=56"></script>
-  <script src="../js/anim.js?v=56"></script>
-  <script src="../js/inputs.js?v=56"></script>
-  <script src="../js/validation.js?v=56"></script>
-  <script src="../js/form.js?v=56"></script>
-  <script src="../js/app.js?v=56"></script>
+  <script src="../js/i18n/tr.js?v=57"></script>
+  <script src="../js/i18n.js?v=57"></script>
+  <script src="../js/data.js?v=57"></script>
+  <script src="../js/calc.js?v=57"></script>
+  <script src="../js/presets.js?v=57"></script>
+  <script src="../js/guide.js?v=57"></script>
+  <script src="../js/drawing.js?v=57"></script>
+  <script src="../js/anim.js?v=57"></script>
+  <script src="../js/inputs.js?v=57"></script>
+  <script src="../js/validation.js?v=57"></script>
+  <script src="../js/form.js?v=57"></script>
+  <script src="../js/app.js?v=57"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -878,6 +918,6 @@
       });
     })();
   </script>
-<script src="../js/suite.js?v=56" data-tool="bolt"></script>
+<script src="../js/suite.js?v=57" data-tool="bolt"></script>
 </body>
 </html>

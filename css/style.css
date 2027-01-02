@@ -756,3 +756,46 @@ html:not([lang="en"]) .btn:not(.btn-icon) { height: auto; min-height: 32px; }
 .own-mat summary small { color: var(--text-3); font-weight: 400; margin-left: 6px; }
 .own-body { padding: 2px 10px 10px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .own-body .btn { align-self: flex-start; }
+
+/* Calculation report: body.reporting is set while the report is printed */
+.rep-only { display: none; }
+.report form .grid2 { margin-bottom: 10px; }
+.report textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; resize: vertical; }
+.report input[type="date"] { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; }
+.report label.check { margin-top: 10px; }
+.report-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.report-acts .btn:disabled { opacity: .4; cursor: default; }
+@page { margin: 14mm 14mm 16mm; @bottom-right { content: counter(page) " / " counter(pages); font: 9pt system-ui, sans-serif; color: #666; } }
+@media print {
+  .reporting .topbar, .reporting footer, .reporting .suite-ex, .reporting #form, .reporting .lib, .reporting .notes:not(.steps), .reporting .how, .reporting .card-note, .reporting.no-steps #steps-card { display: none !important; }
+  .reporting .layout, .reporting .results { display: block; max-width: none; }
+  .reporting .rep-only { display: block; }
+  .reporting .results > * { margin: 0 0 12px; }
+  .reporting .card { border-radius: 0; }
+  .reporting #steps-card, .reporting #pat-card { break-inside: auto; }
+  .reporting .ck-btn::before { display: none; }
+  .reporting .grid-cards { display: block; }
+  .reporting .grid-cards > * { margin: 0 0 12px; }
+  .reporting .drawing svg, .reporting #pat-view svg, .reporting #ecc-view svg, .reporting #ecc-curve svg, .reporting #pry-view svg { max-height: 330px; }
+  .reporting .card { padding: 12px; }
+  .reporting table.data { font-size: 11px; }
+  .reporting table.data th, .reporting table.data td { white-space: normal; padding: 5px 6px; }
+  .reporting .table-wrap, .reporting .table-scroll { overflow: visible; }
+  .reporting #checks tr, .reporting .issue, .reporting .rep-group > dl > div, .reporting .calc-step { break-inside: avoid; }
+  .reporting h2, .reporting h3 { break-after: avoid; }
+  .reporting * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  #report-head h1 { margin: 0; font-size: 22px; }
+  .rep-sub { margin: 2px 0 12px; color: var(--text-2); }
+  .rep-meta { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rep-meta th, .rep-meta td { padding: 6px 8px; border: 1px solid var(--border-strong); text-align: left; vertical-align: top; }
+  .rep-meta th { width: 18%; font-weight: 500; color: var(--text-2); }
+  .rep-meta td { width: 32%; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #report-in h2 { margin: 16px 0 6px; font-size: 16px; }
+  #report-in h3 { margin: 10px 0 4px; font-size: 13px; }
+  #report-in dl { margin: 0; columns: 2; column-gap: 24px; font-size: 12px; }
+  #report-in dl > div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+  #report-in dt { color: var(--text-2); }
+  #report-in dd { margin: 0; text-align: right; font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; }
+  #report-in ul { margin: 0 0 8px; padding-left: 18px; font-size: 12px; line-height: 1.5; }
+  #report-in p { font-size: 12px; }
+}

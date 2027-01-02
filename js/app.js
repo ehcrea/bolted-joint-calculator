@@ -163,11 +163,11 @@
       history.replaceState(null, '', encodeHash());
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied'), () => toast('Link is in the address bar'));
     });
-    $('#print').addEventListener('click', () => window.print());
-    // a printout always contains the formulas, also when they are folded on the screen
+    setupReport();
+    // a printout of the page always contains the formulas, also when they are folded on the screen; a report as chosen
     let stepsOpen = false;
     window.addEventListener('beforeprint', () => { stepsOpen = $('#steps-card').open; $('#steps-card').open = true; });
-    window.addEventListener('afterprint', () => { $('#steps-card').open = stepsOpen; });
+    window.addEventListener('afterprint', () => { $('#steps-card').open = stepsOpen; endReport(); });
     $('#theme').addEventListener('click', () => {
       const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       const next = cur === 'dark' ? 'light' : 'dark';
@@ -203,6 +203,81 @@
   function renderFixTable() {
     $('#help-fix-table').innerHTML = '<thead><tr><th>Failing check</th><th>What helps</th></tr></thead><tbody>' +
       Object.values(G.CHECKS).map(c => `<tr><th scope="row">${c[0][0].toUpperCase() + c[0].slice(1)}</th><td>${c[2]}</td></tr>`).join('') + '</tbody>';
+  }
+
+  // ---------------- calculation report: the results as a document, with project details and all inputs ----------------
+  // The details are stored apart from the design, so that names never end up in a copied link.
+  const REPORT = 'bolt.report';
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  let beforeReport = null;
+  function setupReport() {
+    const form = $('#report-form'), fields = $$('[name]', form);
+    const fill = v => fields.forEach(el => { if (el.type === 'checkbox') el.checked = v[el.name] !== false; else el.value = typeof v[el.name] === 'string' ? v[el.name] : ''; });
+    const read = () => Object.fromEntries(fields.map(el => [el.name, el.type === 'checkbox' ? el.checked : el.value.trim()]));
+    $('#report-open').addEventListener('click', () => {
+      let v = {};
+      try { v = JSON.parse(localStorage.getItem(REPORT) || '{}') || {}; } catch (e) { /* ignore */ }
+      fill(Object.assign({}, v, { date: today() }));
+      const ok = !!(lastResult && lastResult.valid);
+      $('#report-go').disabled = !ok; $('#report-no').hidden = ok;
+      $('#report').showModal();
+    });
+    $('#report-clear').addEventListener('click', () => { fill({ date: today() }); try { localStorage.removeItem(REPORT); } catch (e) { /* ignore */ } });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const v = read(), { date, ...keep } = v;
+      try { localStorage.setItem(REPORT, JSON.stringify(keep)); } catch (err) { /* ignore */ }
+      $('#report').close();
+      startReport(v);
+      window.print();
+    });
+  }
+  function startReport(v) {
+    endReport();
+    const root = document.documentElement;
+    beforeReport = { title: document.title, theme: root.getAttribute('data-theme') };
+    $$('[data-rep]').forEach(el => { el.textContent = v[el.dataset.rep] || ''; });
+    if (v.date) $('[data-rep="date"]').textContent = new Date(v.date + 'T12:00').toLocaleDateString(root.lang, { year: 'numeric', month: 'long', day: 'numeric' });
+    $('#report-note').hidden = !v.note;
+    $('#report-inputs').innerHTML = reportInputs();
+    $('#report-link').href = location.origin + location.pathname + encodeHash();
+    document.title = [v.project, v.joint].filter(Boolean).join(' - ') || $('#report-head h1').textContent;   // the suggested file name
+    root.setAttribute('data-theme', 'light');
+    document.body.classList.add('reporting'); document.body.classList.toggle('no-steps', !v.steps);
+  }
+  function endReport() {
+    if (!beforeReport) return;
+    document.title = beforeReport.title;
+    if (beforeReport.theme) document.documentElement.setAttribute('data-theme', beforeReport.theme); else document.documentElement.removeAttribute('data-theme');
+    document.body.classList.remove('reporting', 'no-steps');
+    beforeReport = null;
+  }
+  // Every input that applies, read from the form as it is shown (already translated), also those the basic view hides
+  function reportInputs() {
+    const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const inUse = el => !el.closest('[hidden]') && !el.closest('#own-mats');
+    return $$('#form fieldset').map(fs => {
+      const rows = [];
+      $$('label, [role="radiogroup"], .plate-row', fs).filter(inUse).forEach(el => {
+        if (el.matches('.plate-row')) {
+          const sel = $('[data-p="mat"]', el);
+          rows.push([$('.sr-only', el).textContent, esc(sel.selectedOptions[0] ? sel.selectedOptions[0].text : '') + ', ' + esc($('[data-p="t"]', el).value) + ' mm']);
+          return;
+        }
+        if (el.matches('[role="radiogroup"]')) { const on = $('[aria-checked="true"]', el); if (on) rows.push([esc(el.getAttribute('aria-label')), esc(on.textContent.replace(/\u00ad/g, '').trim())]); return; }
+        const c = $('input, select, textarea', el);
+        if (!c || el.closest('.plate-row') || (c.type === 'checkbox' && !c.checked)) return;
+        const l = el.cloneNode(true), u = $('.u', l), unit = u ? u.textContent.replace(/[()]/g, '').split(',')[0].trim() : '';
+        $$('.tip, .u, .field-err, input, select, textarea, datalist, [hidden]', l).forEach(x => x.remove());
+        const val = c.type === 'checkbox' ? '✓' : c.localName === 'select' ? esc(c.selectedOptions[0] ? c.selectedOptions[0].text : '') : c.value === '' ? esc(c.placeholder || '–') : esc(c.value) + (unit ? ' ' + esc(unit) : '');
+        const key = c.dataset.key, name = l.innerHTML.replace(/<\/?span[^>]*>/g, '').trim();
+        rows.push([key === 'tapMat' ? esc($('#engage-title').textContent) + ': ' + name : name, key === 'DA' && !(+c.value > 0) ? '–' : val]);
+      });
+      if (!rows.length) return '';
+      const t = $('.fs-title', fs).cloneNode(true); $$('.step, .tip', t).forEach(x => x.remove());
+      const same = rows.length === 1 && rows[0][0] === t.textContent.trim();   // joint type: the heading would repeat the label
+      return `<div class="rep-group">${same ? '' : `<h3>${t.innerHTML}</h3>`}<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div>`;
+    }).join('');
   }
 
   // ---------------- input hints (ⓘ): hover, tap or keyboard focus ----------------
