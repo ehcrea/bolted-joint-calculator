@@ -888,7 +888,7 @@
     const rows = r.checks.map((c, i) => {
       const u = usage(c), info = G.checkInfo(c), key = c.id + '|' + c.label.replace(/\d+/g, ''), on = open.has(key);
       const bar = u === null ? '<span class="hint">no ratio</span>' : `<span class="ubar"><i class="${c.status}" style="width:${Math.min(100, u * 100).toFixed(0)}%"></i></span><span class="uval">${u >= 9.995 ? '&gt; 999' : u > 0 && u < 0.005 ? '&lt; 1' : f(u * 100, 0)} %</span>`;
-      return `<tr><td class="left"><button type="button" class="ck-btn" data-ck="${key.replace(/"/g, '&quot;').replace(/</g, '&lt;')}" aria-expanded="${on}" aria-controls="ck-${i}"><span>${c.label} <span class="sid">${{ Shear: 'R12', Bearing: 'EN 1993-1-8' }[c.id] || c.id}</span></span></button></td><td class="left use">${bar}</td><td class="strong">${fmtVal(c.value, c.unit)}</td><td>${c.limit}</td><td>${c.safety !== undefined ? f(c.safety, 2) : ''}</td><td><span class="status ${c.status}">${{ ok: '✓ OK', warn: '! Check', error: '✕ Fail' }[c.status]}</span></td></tr>
+      return `<tr><td class="left"><button type="button" class="ck-btn" data-ck="${key.replace(/"/g, '&quot;').replace(/</g, '&lt;')}" aria-expanded="${on}" aria-controls="ck-${i}"><span>${c.label} <span class="sid">${{ Shear: 'R12', Bearing: 'EN 1993-1-8', Head: 'ISO 10642' }[c.id] || c.id}</span></span></button></td><td class="left use">${bar}</td><td class="strong">${fmtVal(c.value, c.unit)}</td><td>${c.limit}</td><td>${c.safety !== undefined ? f(c.safety, 2) : ''}</td><td><span class="status ${c.status}">${{ ok: '✓ OK', warn: '! Check', error: '✕ Fail' }[c.status]}</span></td></tr>
         <tr class="ck-info" id="ck-${i}"${on ? '' : ' hidden'}><td colspan="6"><p class="ck-vals">${fmtVal(c.value, c.unit)}, limit ${c.limit}</p>${info ? `<p>${info[1]}</p><p><b>To improve it:</b> ${info[2]}</p>` : ''}</td></tr>`;
     }).join('');
     $('#checks').innerHTML = head + '<tbody>' + rows + '</tbody>';
@@ -1181,6 +1181,7 @@
     const res = r.res;
     const lay = r.layers.map(l => f(l.t) + '/' + f(l.E / 1000, 0)).join(' + ');
     step('R3', 'Resilience of bolt and clamped parts, load factor', [
+      r.cut ? ['z<sub>m</sub> = (d<sub>k</sub> − (d<sub>W</sub> + d<sub>h</sub>)/2) / 2 (countersunk head: l<sub>K</sub> starts at this depth)', '(' + N(r.head.dkt, 2) + ' − (' + N(r.dW, 2) + ' + ' + N(r.dh, 2) + ')/2) / 2', N(r.cut.zm, 2) + ' mm'] : null,
       ['δ<sub>SK</sub> = l<sub>SK</sub> / (E<sub>S</sub>·A<sub>N</sub>)', N(res.lSK, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.AN, 2) + ')', sci(res.dSK) + ' mm/N'],
       res.ls > 0 ? ['δ<sub>1</sub> = l<sub>1</sub> / (E<sub>S</sub>·A<sub>N</sub>)', N(res.ls, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.AN, 2) + ')', sci(res.dShank) + ' mm/N'] : null,
       ['δ<sub>Gew</sub> = l<sub>Gew</sub> / (E<sub>S</sub>·A<sub>d3</sub>)', N(res.lGew, 2) + ' / (' + N(r.bc.E, 0) + '·' + N(g.Ad3, 2) + ')', sci(res.dGew) + ' mm/N'],
@@ -1241,12 +1242,12 @@
       step('R12', 'Bolt shear and hole bearing if the parts slip', [
         ['F<sub>Q</sub> / q<sub>F</sub> (load per shear plane)', kN(r.FQ) + ' / ' + r.qF, kN(B.perPlane)],
         [B.inShank ? 'τ<sub>B</sub>·A<sub>τ</sub> = 0.6·R<sub>m</sub>·π/4·d² (shank in the shear plane)' : 'τ<sub>B</sub>·A<sub>τ</sub> = 0.6·R<sub>m</sub>·A<sub>d3</sub> (thread in the shear plane)', N(B.tauB, 0) + '·' + N(B.At, 1), kN(B.Fs)],
-        ['S<sub>A</sub> = 1 / √((F<sub>Q</sub>/(q<sub>F</sub>·τ<sub>B</sub>·A<sub>τ</sub>))² + (F<sub>A,max</sub>/(R<sub>m</sub>·A<sub>S</sub>))²)', '1 / √(' + N(B.Rs, 3) + '² + ' + N(B.Rt, 3) + '²)', '<b>' + N(B.SA, 2) + '</b>'],
+        ['S<sub>A</sub> = 1 / √((F<sub>Q</sub>/(q<sub>F</sub>·τ<sub>B</sub>·A<sub>τ</sub>))² + (F<sub>A,max</sub>/(' + (r.cut ? '0.8·' : '') + 'R<sub>m</sub>·A<sub>S</sub>))²)', '1 / √(' + N(B.Rs, 3) + '² + ' + N(B.Rt, 3) + '²)', '<b>' + N(B.SA, 2) + '</b>'],
       ].concat(B.parts.map(p => ['F<sub>b</sub> = ' + (p.soft ? '' : '2.5·α<sub>b</sub>·') + 'R<sub>m</sub>·d·t: ' + p.m.label, N(p.k, 2) + '·' + N(p.m.Rm, 0) + '·' + N(g.d) + '·' + N(p.t, 1), kN(p.Fb) + ' / ' + kN(p.F) + ' → S<sub>L</sub> = ' + N(p.S, 2)])),
       'Friction should carry the transverse load. These checks show what happens if it does not. α<sub>b</sub> is the smallest of 1, e<sub>1</sub>/(3·d<sub>h</sub>) and R<sub>m,bolt</sub>/R<sub>m</sub>; holes with more clearance than usual count with 0.8.');
     }
     step('R13', 'Tightening torque', [
-      ['D<sub>Km</sub> = (d<sub>W</sub> + d<sub>h,bearing</sub>) / 2', '(' + N(r.dW, 2) + ' + ' + N(r.dhb, 2) + ') / 2', N(r.DKm, 2) + ' mm'],
+      r.cut ? ['D<sub>Km</sub> = (d<sub>W</sub> + d<sub>h</sub>) / (2·sin 45°) (conical bearing face)', '(' + N(r.dW, 2) + ' + ' + N(r.dh, 2) + ') / 1.414', N(r.DKm, 2) + ' mm'] : ['D<sub>Km</sub> = (d<sub>W</sub> + d<sub>h,bearing</sub>) / 2', '(' + N(r.dW, 2) + ' + ' + N(r.dhb, 2) + ') / 2', N(r.DKm, 2) + ' mm'],
       ['K = 0.16·P + 0.58·d<sub>2</sub>·μ<sub>G</sub> + μ<sub>K</sub>·D<sub>Km</sub>/2', '0.16·' + N(g.P) + ' + 0.58·' + N(g.d2, 3) + '·' + N(r.muGmin, 2) + ' + ' + N(r.muKmin, 2) + '·' + N(r.DKm, 2) + '/2', N(r.Kmin, 3) + ' mm'],
       ['<b>M<sub>A</sub> = F<sub>M,max</sub>·K</b>', kN(r.FMmax) + '·' + N(r.Kmin, 3) + ' mm', '<b>' + N(r.MA / 1000, 2) + ' N·m</b>'],
     ]);
@@ -1374,14 +1375,14 @@
   // ---------------- libraries ----------------
   function renderLibs() {
     const tbl = (head, rows) => `<div class="table-wrap lib-scroll"><table class="data"><thead><tr>${head.map((h, i) => `<th${i === 0 ? ' class="left"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${i === 0 ? ' class="left"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    const th = D.threadList().map(t => { const g = C.threadGeometry(t.d, t.P); const s = D.SIZES[t.d]; return [t.label, f(g.d2, 3), f(g.d3, 3), f(g.As, 1), f(s.hex.s, 1), f(s.hex.dw, 2), f(s.shcs.dw, 2), s.hole.join(' / ')]; });
+    const th = D.threadList().map(t => { const g = C.threadGeometry(t.d, t.P); const s = D.SIZES[t.d]; return [t.label, f(g.d2, 3), f(g.d3, 3), f(g.As, 1), f(s.hex.s, 1), f(s.hex.dw, 2), f(s.shcs.dw, 2), D.FLANGE_HEADS[t.d] ? f(D.FLANGE_HEADS[t.d].dw, 1) : '–', D.CSK_HEADS[t.d] ? f(D.CSK_HEADS[t.d].dkt, 2) : '–', s.hole.join(' / ')]; });
     const cls = Object.entries(D.BOLT_CLASSES).map(([k, c]) => [c.label, c.Rm + (c.RmBig ? ' (' + c.RmBig + ')' : ''), c.Rp + (c.RpBig ? ' (' + c.RpBig + ')' : ''), f(c.E / 1000, 0), f(c.alpha * 1e6, 1)]);
     const mats = Object.values(D.MATERIALS).map(m => [m.label + (m.est ? ' ~' : ''), f(m.E / 1000, 1), f(m.alpha * 1e6, 1), m.Rm, m.Rp === null || m.Rp === undefined ? '—' : m.Rp, m.pG, f(m.ftau * m.Rm, 0)]);
     const fr = Object.values(D.FRICTION).filter(x => !x.custom).map(x => [x.label + (x.est ? ' ~' : ''), x.muG.join(' – '), x.muK.join(' – '), x.cls]);
     const tg = Object.values(D.TIGHTENING).map(x => [x.label, x.range, f(x.aA, 2)]);
     const em = Object.values(D.EMBEDDING).map(x => [x.label, x.axial.join(' / '), x.shear.join(' / ')]);
     $('#libs').innerHTML =
-      '<h3>Metric threads (ISO 261 / 724), heads and holes</h3>' + tbl(['Thread', 'd₂', 'd₃', 'A<sub>S</sub> mm²', 'Hex s', 'Hex d<sub>W</sub>', 'Socket d<sub>W</sub>', 'Hole f / m / c'], th) +
+      '<h3>Metric threads (ISO 261 / 724), heads and holes</h3>' + tbl(['Thread', 'd₂', 'd₃', 'A<sub>S</sub> mm²', 'Hex s', 'Hex d<sub>W</sub>', 'Socket d<sub>W</sub>', 'Flange d<sub>W</sub>', 'Countersunk d<sub>k</sub>', 'Hole f / m / c'], th) +
       '<h3>Property classes (ISO 898-1, ISO 3506-1)</h3>' + tbl(['Class', 'R<sub>m</sub> MPa', 'R<sub>p0.2</sub> MPa', 'E GPa', 'α 10⁻⁶/K'], cls) + '<p class="hint">Values in brackets for 8.8 apply to d &gt; 16 mm.</p>' +
       '<h3>Materials of clamped and tapped parts</h3>' + tbl(['Material', 'E GPa', 'α 10⁻⁶/K', 'R<sub>m</sub> MPa', 'R<sub>p</sub> MPa', 'p<sub>G</sub> MPa', 'τ<sub>B</sub> MPa'], mats) + '<p class="hint">p<sub>G</sub>: limiting surface pressure (VDI 2230 table A9). ~ marks typical estimates; use supplier data where it matters.</p>' +
       '<h3>Friction coefficients</h3>' + tbl(['Surface / lubrication', 'μ<sub>G</sub>', 'μ<sub>K</sub>', 'VDI class'], fr) +

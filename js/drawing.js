@@ -43,8 +43,8 @@
     const id = 'js' + (++uid);
     const g = r.g, d = g.d;
     const head = r.head;
-    const headW = r.esv || true ? (head.s || head.dk) : 0;
-    const k = head.k;
+    const headW = head.dkt || head.dc || head.s || head.dk;
+    const k = r.cut ? r.cut.zm : head.k;   // countersunk: the top of the first part is the top of the drawing
     const lK = r.lK;
     const pr = r.res.pr;
     const DAgr = pr.DAGr;
@@ -73,9 +73,9 @@
     let y = yH;
     const labels = [];
     r.layers.forEach((l, i) => {
-      const w = l.kind === 'washer' ? l.D : W;
+      const w = l.kind === 'washer' ? l.D : W, full = l.t0 || l.t;
       const hole = l.kind === 'washer' ? l.d1 : r.dh;
-      const y1 = Y(y), y2 = Y(y + l.t);
+      const y1 = Y(y - (l.cut || 0)), y2 = Y(y + l.t);
       const cls = matClass(l);
       const hatch = i % 2 ? 'h135' : 'h45';
       for (const s of [-1, 1]) {
@@ -84,7 +84,7 @@
         out.push(`<rect x="${r1(xl)}" y="${r1(y1)}" width="${r1(wpx)}" height="${r1(y2 - y1)}" class="layer ${cls}"/>`);
         out.push(`<rect x="${r1(xl)}" y="${r1(y1)}" width="${r1(wpx)}" height="${r1(y2 - y1)}" fill="url(#${id}-${hatch})" class="hatch-fill"/>`);
       }
-      labels.push({ y: (y1 + y2) / 2, x: X(w / 2), text: (l.kind === 'washer' ? l.label : (l.m ? l.m.label : l.label)) + ' · ' + f(l.t) + ' mm' });
+      labels.push({ y: (y1 + y2) / 2, x: X(w / 2), text: (l.kind === 'washer' ? l.label : (l.m ? l.m.label : l.label)) + ' · ' + f(full) + ' mm' });
       y += l.t;
     });
 
@@ -168,7 +168,15 @@
       out.push(`<rect x="${r1(Math.min(xa, xb))}" y="${r1(Y(yK))}" width="${r1(Math.abs(xb - xa))}" height="${r1(engLen * sc)}" class="engaged"/>`);
     }
     // head
-    if (opts.headType === 'shcs' || head.dk) {
+    if (head.csk) {
+      const cone = (head.dkt - d) / 2, sock = 0.5 * d * 0.6, depth = 0.55 * head.k;
+      out.push(`<path d="M${r1(X(-head.dkt / 2))} ${r1(Y(0))} H${r1(X(head.dkt / 2))} L${r1(X(d / 2))} ${r1(Y(cone))} H${r1(X(-d / 2))}Z" class="bolt" ${steel}/>`);
+      out.push(`<path d="M${r1(X(-sock))} ${r1(Y(0))} V${r1(Y(depth))} L${r1(X(0))} ${r1(Y(depth + sock * 0.5))} L${r1(X(sock))} ${r1(Y(depth))} V${r1(Y(0))}" class="socket"/>`);
+    } else if (head.dc) {
+      const a = head.s / 2, b = head.dc / 2, yF = yH - head.c, yS = yH - Math.min(0.38 * k, head.c + (b - a) * 0.45);
+      out.push(`<path d="M${r1(X(-b))} ${r1(Y(yH))} V${r1(Y(yF))} L${r1(X(-a))} ${r1(Y(yS))} V${r1(Y(0.12 * k))} L${r1(X(-a + 0.12 * k))} ${r1(Y(0))} H${r1(X(a - 0.12 * k))} L${r1(X(a))} ${r1(Y(0.12 * k))} V${r1(Y(yS))} L${r1(X(b))} ${r1(Y(yF))} V${r1(Y(yH))}Z" class="bolt" ${steel}/>`);
+      for (const q of [-a / 2, a / 2]) out.push(`<line x1="${r1(X(q))}" y1="${r1(Y(0.05 * k))}" x2="${r1(X(q))}" y2="${r1(Y(yS))}" class="thread-line"/>`);
+    } else if (opts.headType === 'shcs' || head.dk) {
       const hw = head.dk;
       out.push(`<path d="M${r1(X(-hw / 2))} ${r1(Y(yH))} V${r1(Y(0.08 * k))} Q${r1(X(-hw / 2))} ${r1(Y(0))} ${r1(X(-hw / 2 + 0.08 * k))} ${r1(Y(0))} H${r1(X(hw / 2 - 0.08 * k))} Q${r1(X(hw / 2))} ${r1(Y(0))} ${r1(X(hw / 2))} ${r1(Y(0.08 * k))} V${r1(Y(yH))}Z" class="bolt" ${steel}/>`);
       const sock = 0.5 * d * 0.85, depth = 0.55 * k;
@@ -184,7 +192,7 @@
     // ---- resilience zones (left) ----
     const zx = 44;
     const zones = [
-      { a: yH - r.res.lSK, b: yH, k: 'δ<tspan baseline-shift="sub" font-size="9">SK</tspan>', c: 'z1', t: 'head' },
+      { a: Math.max(0, yH - r.res.lSK), b: yH, k: 'δ<tspan baseline-shift="sub" font-size="9">SK</tspan>', c: 'z1', t: 'head' },
       r.res.ls > 0 ? { a: yH, b: yShankEnd, k: 'δ<tspan baseline-shift="sub" font-size="9">1</tspan>', c: 'z2', t: 'shank' } : null,
       r.res.lGew > 0 ? { a: yShankEnd, b: yK, k: 'δ<tspan baseline-shift="sub" font-size="9">Gew</tspan>', c: 'z3', t: 'free thread' } : null,
       { a: yK, b: yK + r.res.lG, k: 'δ<tspan baseline-shift="sub" font-size="9">G</tspan>', c: 'z4', t: 'engaged' },
@@ -212,7 +220,7 @@
 
     // ---- axial load: pulls the clamped parts apart, on both sides of the axis ----
     if (r.FAmax > 0) {
-      const zt = yH + topWashers;
+      const zt = (r.cut ? 0 : yH) + topWashers;
       let zb = yK;
       if (r.esv) zb = yK + blockH;
       else for (let i = r.layers.length - 1; i >= 0 && r.layers[i].kind === 'washer'; i--) zb -= r.layers[i].t;
@@ -237,6 +245,14 @@
     out.push('</svg>');
     out.push('<ol class="part-key">' + labels.map(L => `<li>${esc(L.text)}</li>`).join('') + `<li class="sym-key"><b>φ</b>Cone angle ${f(pr.phi, 1)}°</li></ol>`);
     return out.join('');
+  }
+
+  // Head in the small side views: y is the surface of the part, w and h the size of a plain head, bw the bolt width
+  function headShape(type, cx, y, w, h, bw, extra) {
+    const at = `class="bolt" ${extra || ''}/>`;
+    if (type === 'csk') return `<path d="M${r1(cx - w / 2)} ${r1(y)} H${r1(cx + w / 2)} L${r1(cx + bw / 2)} ${r1(y + (w - bw) / 2)} H${r1(cx - bw / 2)}Z" ${at}`;
+    const box = (ww, yy, hh, rx) => `<rect x="${r1(cx - ww / 2)}" y="${r1(yy)}" width="${r1(ww)}" height="${r1(hh)}" rx="${rx}" ${at}`;
+    return type === 'flange' ? box(w, y - h, h * 0.75, 3) + box(w * 1.3, y - h * 0.27, h * 0.27, 1.5) : box(w, y - h, h, extra ? 3 : 0);
   }
 
   // ------------------------------------------------------------------
@@ -332,7 +348,7 @@
     o.push(`<rect x="${cx - 13}" y="${r1(yh)}" width="26" height="${r1(yn - yh + 34)}" class="bolt" ${steel}/>`);
     for (let y = yn + 26; y < yn + 33; y += 3) o.push(`<line x1="${cx - 13}" y1="${r1(y)}" x2="${cx + 13}" y2="${r1(y)}" class="thread-line"/>`);
     o.push(`<rect x="${cx - 13}" y="${r1(yh)}" width="26" height="${r1(yn - yh)}" class="tension" style="opacity:${r1(Math.min(0.85, 0.85 * st.FS / r.F02) * 100) / 100}"/>`);
-    o.push(`<rect x="${cx - 27}" y="${r1(yh - 22)}" width="54" height="22" rx="3" class="bolt" ${steel}/><rect x="${cx - 27}" y="${r1(yn)}" width="54" height="24" rx="2" class="bolt" ${steel}/>`);
+    o.push(`${headShape(r.headType, cx, yh, 54, 22, 26, steel)}<rect x="${cx - 27}" y="${r1(yn)}" width="54" height="24" rx="2" class="bolt" ${steel}/>`);
     // pull
     if (st.F > 0) {
       const len = 24 + 30 * Math.min(1, st.F / Fmax);
@@ -613,9 +629,9 @@
     out.push(`<path d="M${r1(xBolt + dh / 2)} ${r1(yTop)} H${r1(xEdge)} V${r1(yBot)} H${r1(xBolt + dh / 2)} Z" class="layer m-aluminium"/>`);
     out.push(`<rect x="${r1(X(-webT / 2))}" y="${r1(yTop - 70)}" width="${r1(webT * sc)}" height="70" class="layer m-aluminium"/>`);
     // bolt
-    const bw = r.g.d * sc, hk = Math.max(6, r.g.d * 0.7 * sc);
+    const bw = r.g.d * sc, hk = r.cut ? 0 : Math.max(6, r.g.d * 0.7 * sc);
     out.push(`<rect x="${r1(xBolt - bw / 2)}" y="${r1(yTop - hk)}" width="${r1(bw)}" height="${r1(yBot - yTop + hk + 22)}" class="bolt"/>`);
-    out.push(`<rect x="${r1(xBolt - bw * 0.85)}" y="${r1(yTop - hk)}" width="${r1(bw * 1.7)}" height="${r1(hk)}" class="bolt"/>`);
+    out.push(headShape(r.headType, xBolt, yTop, bw * 1.7, hk, bw));
     // forces
     const arr = (x, y1, y2, cls, label, anchor) => `<line x1="${r1(x)}" y1="${r1(y1)}" x2="${r1(x)}" y2="${r1(y2)}" class="force${cls}" marker-end="url(#${id}-arrF)"/><text x="${r1(x + (anchor === 'end' ? -6 : 6))}" y="${r1((y1 + y2) / 2)}" text-anchor="${anchor || 'start'}" class="force-text">${label}</text>`;
     out.push(arr(x0, yTop - 72, yTop - 106, '', 'T = ' + f(p.T / 1000, 2) + ' kN'));
@@ -659,14 +675,14 @@
     const xb = X(e.ssym), bw = Math.max(6, d * sc), hk = Math.max(6, 0.6 * d * sc), hw = bw * 1.7;
     const nutJ = r.esv ? false : true;
     out.push(`<rect x="${r1(xb - bw / 2)}" y="${r1(yTop)}" width="${r1(bw)}" height="${r1(h + hL * (nutJ ? 1 : 0.7))}" class="bolt"/>`);
-    out.push(`<rect x="${r1(xb - hw / 2)}" y="${r1(yTop - hk)}" width="${r1(hw)}" height="${r1(hk)}" class="bolt"/>`);
+    out.push(headShape(r.headType, xb, yTop, hw, hk, bw));
     if (nutJ) out.push(`<rect x="${r1(xb - hw / 2)}" y="${r1(yBot)}" width="${r1(hw)}" height="${r1(hk)}" class="bolt"/>`);
     // axis of the symmetric body
-    const yAx = yTop - hk - 26;
+    const hTop = r.cut ? 0 : hk, yAx = yTop - hTop - 26;
     out.push(`<line x1="${r1(cx)}" y1="${yAx}" x2="${r1(cx)}" y2="${yBot + 20}" class="pat-axis"/>`);
     // load line with F_A pulling the parts apart (up on the upper part, down on the lower part)
     const xa = X(e.a), overHead = Math.abs(xa - xb) < hw / 2 + 3;
-    const yAu = (overHead ? yTop - hk : yTop - (opened && e.a > xV ? gapW * (e.a - xV) / e.cT : 0)) - 2;
+    const yAu = (overHead ? yTop - hTop : yTop - (opened && e.a > xV ? gapW * (e.a - xV) / e.cT : 0)) - 2;
     const yAd = yBot + (overHead && nutJ ? hk : 0) + 2;
     out.push(`<line x1="${r1(xa)}" y1="${r1(yAu)}" x2="${r1(xa)}" y2="${r1(yAd)}" stroke="var(--hot)" stroke-width="1" stroke-dasharray="8 3 2 3" stroke-opacity=".8"/>`);
     out.push(`<line x1="${r1(xa)}" y1="${r1(yAu)}" x2="${r1(xa)}" y2="${r1(yAu - 34)}" class="force" marker-end="url(#${id}-arrF)"/><text x="${r1(xa + 6)}" y="${r1(yAu - 20)}" class="force-text">F<tspan baseline-shift="sub" font-size="9">A</tspan></text>`);
@@ -826,5 +842,5 @@
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 
-  root.BJ_DRAW = { hatchDefs, niceStep, tickText, loadState, loadSketch, loadGraph, thumb, jointSection, jointDiagram, threadDetail, frictionChart, torqueBar, patternView, pryView, eccView, eccCurve, flexView, plateView };
+  root.BJ_DRAW = { hatchDefs, headShape, niceStep, tickText, loadState, loadSketch, loadGraph, thumb, jointSection, jointDiagram, threadDetail, frictionChart, torqueBar, patternView, pryView, eccView, eccCurve, flexView, plateView };
 })(window);

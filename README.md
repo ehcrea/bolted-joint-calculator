@@ -18,6 +18,7 @@ A browser-based tool for engineers, makers, designers and students to **size and
 - **Fatigue**: alternating stress against the thread endurance limit, rolled before or after heat treatment
 - **Surface pressure** under the head, nut and washers against the limiting pressure p<sub>G</sub> of each material
 - **Thread stripping and engagement length** for a nut, a tapped hole, a **Heli-Coil** (wire thread insert, STI hole) or a **solid threaded insert**: strength of each thread against the bolt breaking load and the engagement length needed for the bolt to break first
+- **Countersunk heads**: friction on the 90° cone, clamp length from the middle of the bearing face, and a head check at 80 % of the thread's strength (ISO 10642)
 - **Bolt length** from clamp length and engagement, rounded to a standard length
 - **Bolt patterns**: circular, rectangular or **custom bolt positions** (pasted x, y list from any origin, general Σxy solution for unsymmetric patterns) with **mixed bolt sizes, property classes, joint types and clamped parts** (nut, tapped, Heli-Coil, insert in one pattern, named part stacks such as a thicker boss at some bolts; tension shared by joint stiffness, shear by stress area, every bolt type checked with VDI 2230) with forces and moments on the flange; rigid-flange load distribution (centroid model for closed joints, heel model for opened joints) or a **flexible flange** (beam or **2-D plate** on elastic bolt supports with the VDI 2230 joint stiffness, optionally on a **flexible base plate** supported along its edge or bedded on an elastic foundation, compared with the rigid result, flange and base bending checks, deflection map), off-centre axial load, plan view with the tension and shear on each bolt, and the most loaded bolt checked with all the methods above
 - **Eccentric clamping and loading** (VDI 2230 Part 1): load factor Φ<sub>en</sub>* from the bending resilience of the parts, clamp load F<sub>KA</sub> against one-sided opening, and the bolt bending factor on the alternating stress; bending inertia estimated or entered. **Opened eccentric joints**: opening limit F<sub>Aab</sub>, non-linear bolt force beyond it towards the lever law (elastic no-tension interface), opened-joint stress amplitude with flange tilt, contact force, gap, bolt force chart, and an “opening allowed” option for rare overloads
@@ -47,7 +48,7 @@ A browser-based tool for engineers, makers, designers and students to **size and
 
 | Library | Contents |
 |---|---|
-| Threads | ISO 261 metric coarse M2 to M36 and fine threads, with ISO 4017 / 4032 hex and ISO 4762 socket head dimensions, ISO 273 clearance holes and ISO 7089 / 7093 washers |
+| Threads | ISO 261 metric coarse M2 to M36 and fine threads, with ISO 4017 / 4032 hex, ISO 4762 socket, EN 1665 flange (bearing diameter from ISO 4161) and ISO 10642 countersunk head dimensions, ISO 273 clearance holes and ISO 7089 / 7093 washers |
 | Property classes | 4.6, 5.6, 5.8, 8.8, 10.9, 12.9 (ISO 898-1), A2/A4-50, -70, -80 (ISO 3506-1), titanium grade 5 |
 | Materials | Structural and quenched-and-tempered steels, stainless steels, grey and ductile cast iron, aluminium alloys (wrought and die-cast), magnesium, titanium, brass, POM, PA6-GF30 and FR-4 circuit boards (through-thickness values): E, α, R<sub>m</sub>, R<sub>p</sub>, p<sub>G</sub>, shear strength |
 | Friction | Oiled black oxide, zinc plated, zinc flake, MoS₂, stainless dry and with paste, aluminium parts, titanium, thread-locker on steel and stainless (VDI 2230 table A5, ISO 16047 coating ranges) |
@@ -115,7 +116,7 @@ The tests check the stress areas against ISO 898-1, the permissible preload agai
 
 - Spanish pages and inch units / UNC-UNF threads, like the other ehcrea tools
 - Contact between flange and base outside the bolts (the plate model keeps every joint closed); T-stub effective lengths for end bolts and stiffened flanges (EN 1993-1-8 Tables 6.4–6.6: the tool uses l<sub>eff</sub> = w)
-- Per-layer cone model, countersunk and flange heads, reduced-shank (waisted) bolts
+- Per-layer cone model, reduced-shank (waisted) bolts
 - Heat-set and press-in inserts for plastics and 3D prints, self-tapping screws in plastics
 - PDF report, unit converter and social image
 

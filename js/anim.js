@@ -76,8 +76,8 @@
     o.push(shank(nut ? yb : YI + 6, 'tension', `style="opacity:${r1(clamp(p.use || 0, 0, 1) * 85) / 100}"`));
     for (let y = nut ? yb + 26 : YI + 8; y < end - 1; y += 4) o.push(`<line x1="${cx - 10}" y1="${r1(y)}" x2="${cx + 10}" y2="${r1(y)}" class="thread-line"/>`);
     o.push(p.tilt ? `<g transform="rotate(${r1(-p.tilt * 10) / 10} 60 ${YI})">` : '<g>');
-    o.push(`<rect x="${cx - 27}" y="${r1(yh - 22)}" width="54" height="22" rx="3" class="bolt" ${steel}/>`);
-    flats(o, cx, yh - 22, 54, 22, nut ? 0.3 : p.ang || 0.3);
+    o.push(root.BJ_DRAW.headShape(r.headType, cx, yh, 54, 22, 20, steel));
+    if (r.headType !== 'csk') flats(o, cx, yh - 22, 54, r.headType === 'flange' ? 16 : 22, nut ? 0.3 : p.ang || 0.3);
     o.push('</g>');
     if (nut) { o.push(`<rect x="${cx - 27}" y="${r1(yb)}" width="54" height="24" rx="2" class="bolt" ${steel}/>`); flats(o, cx, yb, 54, 24, p.ang || 0.3); }
     if (p.turning) {

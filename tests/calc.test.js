@@ -789,6 +789,34 @@ for (const t of D.threadList()) {
   const tap = run({ joint: 'tapped', tapMat: '6082T6', engage: 24, plates: [{ mat: 'S235', t: 15 }] }); ok(tap.sb.parts.length === 2 && tap.sb.depth === tap.lK, 'tapped joint: the threaded part is checked too');
   ok(run({ plates: [{ mat: 'GJL250', t: 15 }, { mat: 'GJL250', t: 10 }] }).sb.worst.k <= 1, 'brittle part without plastic reserve');
 }
+// ---- flange and countersunk heads ----
+{
+  const run = o => C.calculate(stateFrom(Object.assign({ washer: 'none' }, o)));
+  const fl = run({ head: 'flange' }), hx = run({ head: 'hex' }), cs = run({ head: 'csk' });
+  near(fl.DKm, (19.6 + 11) / 2, 1e-9, 'flange head M10: friction diameter');
+  ok(fl.pressures[0].p < 0.4 * hx.pressures[0].p, 'a flange head presses less than a hexagon head');
+  ok(!fl.checks.some(c => c.id === 'Head') && !hx.checks.some(c => c.id === 'Head'), 'the head check is only for countersunk heads');
+  near(cs.DKm, (19.22 + 11) / 2 * Math.SQRT2, 1e-9, 'countersunk M10: friction on the 90° cone');
+  const zm = (22.4 - (19.22 + 11) / 2) / 2, t = stateFrom({}).plates.reduce((a, p) => a + +p.t, 0);
+  near(cs.lK, t - zm, 1e-9, 'countersunk: the clamp length starts in the middle of the bearing face');
+  near(cs.plates[0].t0, +stateFrom({}).plates[0].t, 1e-9, 'countersunk: the part keeps its full thickness');
+  near(cs.pressures[0].Ap, Math.PI / 4 * (19.22 ** 2 - 11 ** 2), 1e-9, 'countersunk: projected bearing area');
+  ok(cs.lenInfo.lReq > cs.lK + cs.nut.m + 2 * 1.5 + zm - 1e-9, 'countersunk: the length includes the head');
+  // published minimum breaking loads of countersunk screws (ISO 10642, N)
+  for (const [th, c, F] of [['M3', '8.8', 3220], ['M5', '10.9', 11800], ['M6', '12.9', 19600], ['M8', '8.8', 23400], ['M10', '10.9', 48200], ['M12', '12.9', 82400], ['M16', '10.9', 130000]]) {
+    const r = run({ head: 'csk', thread: th, cls: c, joint: 'tapped', plates: [{ mat: 'S355', t: 20 }] });
+    near(r.headF * r.g.As * r.bc.Rm / F, 1, 0.012, 'countersunk ' + th + ' ' + c + ': published breaking load');
+  }
+  const thin = run({ head: 'csk', plates: [{ mat: 'S235', t: 5 }, { mat: 'S235', t: 12 }] });
+  ok(!thin.valid && /countersink is 5\.7 mm deep/.test(thin.issues[0].text), 'countersunk: part 1 must be as thick as the countersink');
+  ok(!run({ head: 'csk', thread: 'M30' }).valid && !run({ head: 'flange', thread: 'M4' }).valid, 'sizes that are not listed give no result');
+  const w = run({ head: 'csk', washer: '7089', washerNut: true }), lk = run({ head: 'csk', lock: 'wedge' });
+  ok(w.layers.filter(l => l.kind === 'washer').length === 1 && w.layers[w.layers.length - 1].kind === 'washer', 'countersunk: a washer only under the nut');
+  ok(!lk.lock && lk.issues.some(i => i.level === 'warn' && /countersunk/.test(i.text)), 'countersunk: no lock washer under the head');
+  const q = run({ head: 'csk', FQ: 3, FAmax: 0 }), q0 = run({ head: 'hex', FQ: 3, FAmax: 0 }), e1 = (22.4 - 11) / 2;
+  near(q.sb.parts[0].t, q0.sb.parts[0].t - e1 / 2, 1e-9, 'countersunk: bearing thickness less half the countersink');
+  for (const nu of [0.5, 0.9]) { const r = run({ head: 'csk', nu }), c = r.checks.find(x => x.id === 'Head'); near(c.safety, 0.8 * r.bc.Rp * r.g.As / Math.max(r.FMmax, r.FSmax), 1e-9, 'countersunk head check at ν = ' + nu); }
+}
 // ---- calculation report ----
 {
   const fs = require('fs'), path = require('path'), h = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), app = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');

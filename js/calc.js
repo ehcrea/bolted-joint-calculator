@@ -749,7 +749,15 @@
     const ES = bc.E;
     const esv = inp.joint !== 'nut';
     const sized = (o, dw) => (dw ? Object.assign({}, o, { dw, own: true }, o.s ? { s: Math.max(o.s, dw) } : { dk: Math.max(o.dk, dw) }) : o);
-    const head = sized(inp.head === 'shcs' ? sz.shcs : sz.hex, own('dimDw'));
+    // Head. Countersunk: 90° cone, flush with the surface. Its bearing face is the cone between the hole and the smallest head diameter;
+    // the projected area carries the axial force, so p = F / A_projected as for a flat head. By ISO 10642 the head only has to carry
+    // 80 % of the breaking load of the thread.
+    const csk = inp.head === 'csk', headF = csk ? 0.8 : 1;
+    const list = csk ? D.CSK_HEADS : inp.head === 'flange' ? D.FLANGE_HEADS : null;
+    if (list && !list[d]) return { valid: false, issues: [{ level: 'error', text: csk ? 'Countersunk screws are listed from M2 to M20 (ISO 10642). Choose another head or thread size.' : 'Flange-head bolts are listed from M5 to M20 (EN 1665). Choose another head or thread size.' }] };
+    const ownDw = own('dimDw');
+    const head = !list ? sized(inp.head === 'shcs' ? sz.shcs : sz.hex, ownDw)
+      : Object.assign({}, list[d], ownDw ? { dw: ownDw, own: true } : {}, csk ? { csk, dkt: Math.max(list[d].dkt, ownDw) } : { dc: Math.max(list[d].dc, ownDw) });
     const dW = head.dw;
     const holeIdx = { fine: 0, medium: 1, coarse: 2 }[inp.holeFit] ?? 1;
     const dh = inp.holeFit === 'custom' && inp.dhCustom > d ? +inp.dhCustom : sz.hole[holeIdx];
@@ -796,14 +804,20 @@
     const torqueMethod = ['tw-test', 'tw-table', 'power', 'impact'].includes(inp.method);
 
     // ---- layers of the clamped part (washers included) ----
-    const washer = inp.washer && inp.washer !== 'none' ? (inp.washer === '7093' ? sz.w7093 : sz.w7089) : null;
+    const washerAny = inp.washer && inp.washer !== 'none' ? (inp.washer === '7093' ? sz.w7093 : sz.w7089) : null;
+    const washer = csk ? null : washerAny;   // under the head
     const wg = D.WASHER_GRADES[inp.washerGrade] || D.WASHER_GRADES['200HV'];
     const layers = [];
     // ---- locking element under the head (on top of the flat washer, if any) ----
     const lockKey = D.LOCKING[inp.lock] ? inp.lock : 'none';
     const lockDef = D.LOCKING[lockKey];
     let lock = null;
-    if (lockKey === 'split' || lockKey === 'conical' || lockKey === 'wedge') {
+    if (csk) {
+      add('info', 'Countersunk head: calculated as a 90° head that sits flush with the surface. It centres itself, so the holes must line up exactly.');
+      if (washerAny) add('info', 'No washer fits under a countersunk head. The chosen washer only counts under the nut.');
+    }
+    if (csk && ['split', 'conical', 'wedge'].includes(lockKey)) add('warn', lockDef.short + ' cannot be used under a countersunk head, so it is left out of the calculation.');
+    else if (lockKey === 'split' || lockKey === 'conical' || lockKey === 'wedge') {
       const ls_ = (D.LOCK_SIZES[d] || {})[lockKey];
       if (!ls_) add('warn', lockDef.short + ': no size for M' + fmtN(d) + ' in the library, so it is left out of the calculation.');
       else {
@@ -819,9 +833,15 @@
       const m = D.MATERIALS[p.mat] || D.MATERIALS.S235;
       layers.push({ kind: 'plate', t: Math.max(0, +p.t || 0), E: m.E, alpha: m.alpha, mat: p.mat, m, label: 'Part ' + (i + 1) + ': ' + m.label });
     });
-    const nutWasher = !esv && washer && inp.washerNut;
-    if (nutWasher) layers.push({ kind: 'washer', t: washer[2], E: wg.E, alpha: wg.alpha, label: 'Washer under nut', D: washer[1], d1: washer[0] });
+    const nutWasher = !esv && washerAny && inp.washerNut;
+    if (nutWasher) layers.push({ kind: 'washer', t: washerAny[2], E: wg.E, alpha: wg.alpha, label: 'Washer under nut', D: washerAny[1], d1: washerAny[0] });
     const plates = layers.filter(l => l.kind === 'plate');
+    // countersunk: the clamp length counts from the mean depth of the conical bearing face; the part keeps its full thickness t0
+    const cut = csk ? { depth: Math.max(0, (head.dkt - dh) / 2), zm: Math.max(0, (head.dkt - (dW + dh) / 2) / 2) } : null;
+    if (cut && plates.length && plates[0].t > 0) {
+      if (plates[0].t < cut.depth) return { valid: false, issues: [{ level: 'error', text: 'The countersink is ' + fmtN(cut.depth, 1) + ' mm deep, so part 1 must be at least that thick. It is ' + fmtN(plates[0].t, 2) + ' mm.' }] };
+      plates[0].t0 = plates[0].t; plates[0].cut = cut.zm; plates[0].t -= cut.zm;
+    }
     const lK = layers.reduce((s, l) => s + l.t, 0);
     if (!plates.length || lK <= 0) {
       return { valid: false, issues: [{ level: 'error', text: 'Add at least one clamped part with a thickness.' }] };
@@ -833,8 +853,9 @@
     // ---- R5 / R13: assembly preload and tightening torque (independent of the resilience) ----
     const dhb = lock ? lock.d1 : washer ? washer[0] : dh;   // bore under the head bearing face
     if (!(dW > Math.max(dh, dhb))) return { valid: false, issues: [{ level: 'error', text: 'The head must be wider than the hole: its bearing diameter is ' + fmtN(dW, 2) + ' mm, the hole ' + fmtN(Math.max(dh, dhb), 2) + ' mm.' }] };
-    if (!esv && !(nut.dw > (nutWasher ? washer[0] : dh))) return { valid: false, issues: [{ level: 'error', text: 'The nut must be wider than the hole: its bearing diameter is ' + fmtN(nut.dw, 2) + ' mm, the hole ' + fmtN(nutWasher ? washer[0] : dh, 2) + ' mm.' }] };
-    const DKm = (dW + dhb) / 2;
+    if (!esv && !(nut.dw > (nutWasher ? washerAny[0] : dh))) return { valid: false, issues: [{ level: 'error', text: 'The nut must be wider than the hole: its bearing diameter is ' + fmtN(nut.dw, 2) + ' mm, the hole ' + fmtN(nutWasher ? washerAny[0] : dh, 2) + ' mm.' }] };
+    // conical bearing face: the normal force is F / sin 45°, and so is the friction torque
+    const DKm = (dW + dhb) / 2 / (csk ? Math.SQRT1_2 : 1);
     const Kmin = torqueK(g, muGmin, muKmin, DKm);
     const Kmax = torqueK(g, muGmax, muKmax, DKm);
     const nu = Math.min(1, Math.max(0.1, +inp.nu || 0.9));
@@ -855,7 +876,7 @@
     };
 
     // ---- R3: bolt resilience ----
-    const lSK = (inp.head === 'shcs' ? 0.4 : 0.5) * d;
+    const lSK = (inp.head === 'shcs' || csk ? 0.4 : 0.5) * d;
     const ls = Math.min(Math.max(0, +inp.shank || 0), lK);
     const lGew = lK - ls;
     const lG = 0.5 * d;
@@ -1120,8 +1141,8 @@
     }
     if (!esv) {
       if (nutWasher) {
-        pushP('Nut on washer', nut.dw, washer[0], wg.label, wg.pG, wg.est);
-        const De = Math.min(washer[1], nut.dw + 2 * washer[2]);
+        pushP('Nut on washer', nut.dw, washerAny[0], wg.label, wg.pG, wg.est);
+        const De = Math.min(washerAny[1], nut.dw + 2 * washerAny[2]);
         pushP('Washer on ' + lastPlate.m.label, De, dh, lastPlate.m.label, lastPlate.m.pG, lastPlate.m.est);
       } else {
         pushP('Nut on ' + lastPlate.m.label, nut.dw, dh, lastPlate.m.label, lastPlate.m.pG, lastPlate.m.est);
@@ -1198,13 +1219,13 @@
     // ---- bolt length ----
     let lenInfo;
     if (!esv) {
-      const lReq = lK + nut.m + 2 * g.P;
-      lenInfo = { lReq, lStd: stdLengthAtLeast(lReq), note: 'clamp length + nut height + 2 pitches protrusion' };
+      const lReq = lK + (cut ? cut.zm : 0) + nut.m + 2 * g.P;
+      lenInfo = { lReq, lStd: stdLengthAtLeast(lReq), note: csk ? 'flush surface to nut + nut height + 2 pitches protrusion' : 'clamp length + nut height + 2 pitches protrusion' };
     } else {
-      const lReq = lK + Le;
+      const top = lK + (cut ? cut.zm : 0), lReq = top + Le;   // a countersunk screw is measured with its head
       const lStd = stdLengthAtMost(lReq + 0.5);
-      lenInfo = { lReq, lStd, note: 'clamp length + engagement length (choose the hole depth deeper than the bolt end)' };
-      if (lStd && lReq - lStd > 0.25 * Le) add('info', 'No standard length matches exactly: a ' + lStd + ' mm bolt gives ' + fmtN(lStd - lK) + ' mm engagement.');
+      lenInfo = { lReq, lStd, note: csk ? 'flush surface to thread + engagement length (choose the hole depth deeper than the bolt end)' : 'clamp length + engagement length (choose the hole depth deeper than the bolt end)' };
+      if (lStd && lReq - lStd > 0.25 * Le) add('info', 'No standard length matches exactly: a ' + lStd + ' mm bolt gives ' + fmtN(lStd - top) + ' mm engagement.');
     }
 
     // ---------------- bolt shear and hole bearing, in case the parts slip (VDI 2230 R12) ----------------
@@ -1218,7 +1239,7 @@
       const end = layers.lastIndexOf(plates[plates.length - 1]);
       const depth = esv || plates.length < 2 ? lK : layers.slice(0, end).reduce((s, l) => s + l.t, 0);   // head to the last interface
       const inShank = +inp.shank >= depth - 1e-9, At = inShank ? PI / 4 * d * d : g.Ad3;
-      const Fs = tauB * At, Rs = perPlane / Fs, Rt = Math.max(0, FAmax) / (bc.Rm * g.As);
+      const Fs = tauB * At, Rs = perPlane / Fs, Rt = Math.max(0, FAmax) / (headF * bc.Rm * g.As);
       const over = dh - d > (d <= 24 ? 2 : 3) + 1e-9 ? 0.8 : 1, e1 = +inp.edgeE > 0 ? +inp.edgeE : 0;
       const bear = (m, t, hole, F, over) => {
         const soft = m.Rp === null || m.Rp === undefined || !!m.polymer || !!m.pcb;   // brittle or polymer: no plastic reserve, R_m·d·t at most
@@ -1226,7 +1247,8 @@
         return { m, t, hole, F, soft, ab, over, k, Fb: k * m.Rm * d * t, S: k * m.Rm * d * t / F };
       };
       // one interface: the outermost part on either side is the weakest grouping; two or more: inner parts take load from both faces
-      const parts = plates.map((p, i) => bear(p.m, p.t, dh, perPlane * (qF > 1 && i > 0 && (esv || i < plates.length - 1) ? 2 : 1), over))
+      // countersunk: the part counts with its thickness less half the countersink (EN 1993-1-8 table 3.4)
+      const parts = plates.map((p, i) => bear(p.m, p.cut ? p.t0 - cut.depth / 2 : p.t, dh, perPlane * (qF > 1 && i > 0 && (esv || i < plates.length - 1) ? 2 : 1), over))
         .filter((p, i) => qF > 1 || i === 0 || (!esv && i === plates.length - 1));
       if (esv) parts.push(bear(strip.parent || (D.MATERIALS[inp.tapMat] || D.MATERIALS.S235), Le, d, perPlane, 1));
       const worst = parts.filter(p => p.t > 0).reduce((a, b) => (b.S < a.S ? b : a));
@@ -1249,6 +1271,7 @@
       ck('Shear', 'Bolt shear if the parts slip S<sub>A</sub>', sb.SA, '≥ ' + fmtN(sb.SAreq, 2), sb.SA >= sb.SAreq, sb.SA >= 1 || SG >= 1, '', sb.SA);
       ck('Bearing', 'Hole bearing if the parts slip: ' + sb.worst.m.label, sb.SL, '≥ ' + fmtN(sb.SLreq, 2), sb.SL >= sb.SLreq, sb.SL >= 1 || SG >= 1, '', sb.SL);
     }
+    if (csk) { const cap = headF * bc.Rp * g.As; ck('Head', 'Countersunk head strength F<sub>S,max</sub> ≤ 0.8·R<sub>p0.2</sub>·A<sub>S</sub>', Fpress / 1000, '≤ ' + fmtN(cap / 1000, 2) + ' kN', Fpress <= cap, Fpress <= headF * bc.Rm * g.As, 'kN', cap / Fpress); }
     ck('R8', 'Working stress safety S<sub>F</sub> = R<sub>p0.2</sub> / σ<sub>red,B</sub>', SF, '≥ 1.0', SF >= 1.0, false, '', SF);
     if (sigA > 0) ck('R9', 'Fatigue safety S<sub>D</sub> = σ<sub>AS</sub> / σ<sub>a</sub>', SD, '≥ ' + SDreq, SD >= SDreq, SD >= 1.0, '', SD);
     for (const p of pressures) ck('R7', 'Surface pressure: ' + p.where, p.p, '≤ ' + fmtN(p.pG, 0) + ' MPa', p.Sp >= 1.0, p.Sp >= 0.9, 'MPa', p.Sp);
@@ -1271,11 +1294,11 @@
       else {
         if (inp.pryUlt === 'en' || inp.pryUlt === 'both') {
           // EN 1993-1-8 Table 6.2, method 1, l_eff,1 = l_eff,2 = w; m = b − 0.8·r (r = fillet radius or 0.8·√2·a_w for a weld)
-          const gM0 = 1.0, gM2 = 1.25, k2 = 0.9;
+          const gM0 = 1.0, gM2 = 1.25, k2 = csk ? 0.63 : 0.9;
           const r = Math.max(0, +inp.pryR || 0), m = Math.max(1e-6, pry.b - 0.8 * r), n = Math.min(pry.a, 1.25 * m);
           const Mpl = 0.25 * w * t * t * fy / gM0;
           const FtRd = k2 * bc.Rm * g.As / gM2;
-          const kHead = inp.head === 'shcs' ? d : 0.65 * d;
+          const kHead = inp.head === 'shcs' ? d : csk ? 0 : 0.65 * d;
           const kNut = inp.joint === 'nut' ? 0.84 * d : Math.max(+inp.engage || 0, d);
           const Lb = lK + (kHead + kNut) / 2;
           const LbStar = 8.8 * Math.pow(m, 3) * g.As / (w * Math.pow(t, 3));
@@ -1290,7 +1313,7 @@
         if (inp.pryUlt === 'aisc' || inp.pryUlt === 'both') {
           // AISC Manual Part 9 (16th ed., LRFD): prying with the flange checked against F_u
           const phi = 0.75, phiF = 0.9, db = d;
-          const Ab = PI / 4 * db * db, B = phi * 0.75 * bc.Rm * Ab;     // φ·F_nt·A_b, F_nt = 0.75·F_u (AISC 360 Table J3.2)
+          const Ab = PI / 4 * db * db, B = phi * Math.min(0.75 * bc.Rm * Ab, csk ? headF * bc.Rm * g.As : Infinity);     // φ·F_nt·A_b, F_nt = 0.75·F_u (AISC 360 Table J3.2)
           const bp = pry.b - db / 2, ap = Math.min(pry.a, 1.25 * pry.b) + db / 2, rho = bp / ap, delta = 1 - dh / w;
           if (bp <= 0 || delta <= 0) add('warn', 'AISC prying: b must exceed d/2 and the flange width per bolt must exceed the hole; check is skipped.');
           else {
@@ -1424,15 +1447,15 @@
       const Ppmax = Ppimax + thGain;
       const Ppmin = Ppimin - Prelax - thLoss;
       const Pt = FAmax, Ps = FQ, nphi = Phi;
-      const Pty = bc.Rp * g.As, Ptu = bc.Rm * g.As;
+      const Pty = headF * bc.Rp * g.As, Ptu = headF * bc.Rm * g.As;
       const Psu = 0.6 * bc.Rm * g.Ad3;                      // threads in the shear plane (conservative)
       const Fstrip = strip.weakest ? strip.weakest.F : Infinity;
       const ms = (allow, load) => load > 0 ? allow / load - 1 : Infinity;
       const margins = [];
       const m = (key, label, allow, load, formula) => margins.push({ key, label, allow, load, MS: ms(allow, load), formula });
       m('sep', 'Separation', Math.max(0, Ppmin), FSsep * Pt * (1 - nphi), 'P<sub>p,min</sub> / (FS<sub>sep</sub>·P<sub>t</sub>·(1 − nφ))');
-      m('yield', 'Bolt tension, yield', Pty, Ppmax + nphi * FF * FSy * Pt, 'A<sub>S</sub>·R<sub>p0.2</sub> / (P<sub>p,max</sub> + nφ·FF·FS<sub>y</sub>·P<sub>t</sub>)');
-      m('ult', 'Bolt tension, ultimate', Ptu, FF * FSu * Pt, 'A<sub>S</sub>·R<sub>m</sub> / (FF·FS<sub>u</sub>·P<sub>t</sub>), preload neglected (ductile fastener)');
+      m('yield', 'Bolt tension, yield', Pty, Ppmax + nphi * FF * FSy * Pt, (csk ? '0.8·' : '') + 'A<sub>S</sub>·R<sub>p0.2</sub> / (P<sub>p,max</sub> + nφ·FF·FS<sub>y</sub>·P<sub>t</sub>)');
+      m('ult', 'Bolt tension, ultimate', Ptu, FF * FSu * Pt, csk ? '0.8·A<sub>S</sub>·R<sub>m</sub> / (FF·FS<sub>u</sub>·P<sub>t</sub>), countersunk head, preload neglected (ductile fastener)' : 'A<sub>S</sub>·R<sub>m</sub> / (FF·FS<sub>u</sub>·P<sub>t</sub>), preload neglected (ductile fastener)');
       m('strip', 'Thread shear-out, ultimate', Fstrip, FF * FSu * Pt, 'F<sub>strip,min</sub> / (FF·FS<sub>u</sub>·P<sub>t</sub>)');
       if (Ps > 0) {
         const avail = muT * qF * Math.max(0, Ppmin - (1 - nphi) * FSslip * Pt);
@@ -1484,7 +1507,7 @@
 
     return {
       valid: true, status: worst, issues, checks,
-      thread: th, g, bc, sz, head, dW, dh, dhb, DKm, nut, washer, wg, nutWasher, layers, plates, lK, lKd, EP, alphaP, DA,
+      thread: th, g, bc, sz, head, headType: inp.head, cut, headF, dW, dh, dhb, DKm, nut, washer: washer || (nutWasher ? washerAny : null), wg, nutWasher, layers, plates, lK, lKd, EP, alphaP, DA,
       esv, joint: inp.joint,
       res: { lSK, ls, lGew, lG, lM, EM, dSK, dShank, dGew, dG, dM, dC, springAlways, deltaS0, deltaS, deltaP, dPzu, pr },
       lock, lockKey, lockerUsed, nasa, pat, pry, ecc, FKA, bendFactor, gall,

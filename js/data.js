@@ -44,6 +44,34 @@
     36:  { hex: { s: 55,  dw: 51.11, k: 22.5, m: 31 },   shcs: { dk: 54,  dw: 52.54, k: 36 },  hole: [37, 39, 42],     w7089: [37, 66, 5],    w7093: [39, 110, 8] },
   };
 
+  // Flange heads, EN 1665 heavy series: width across flats s, head height k, flange diameter dc, flange edge c. The standard's bearing diameter
+  // dw,min was not available: these are the values of the ISO 4161 flange nut, whose flange is as wide or slightly narrower (safe side).
+  const FLANGE_HEADS = {
+    5: { s: 8, k: 5.8, dc: 11.8, dw: 9.8, c: 1 },
+    6: { s: 10, k: 6.6, dc: 14.2, dw: 12.2, c: 1.1 },
+    8: { s: 13, k: 8.1, dc: 18, dw: 15.8, c: 1.2 },
+    10: { s: 16, k: 10.4, dc: 22.3, dw: 19.6, c: 1.5 },
+    12: { s: 18, k: 11.8, dc: 26.6, dw: 23.8, c: 1.8 },
+    14: { s: 21, k: 13.7, dc: 30.5, dw: 27.6, c: 2.1 },
+    16: { s: 24, k: 15.4, dc: 35, dw: 31.9, c: 2.4 },
+    20: { s: 30, k: 18.9, dc: 43, dw: 39.9, c: 3 },
+  };
+  // Countersunk heads 90°, ISO 10642: theoretical head diameter dkt (sharp edge, flush with the surface), smallest actual diameter dw, height k
+  const CSK_HEADS = {
+    2: { dkt: 4.7, dw: 3.7, k: 1.35 },
+    2.5: { dkt: 5.88, dw: 4.8, k: 1.69 },
+    3: { dkt: 6.72, dw: 5.54, k: 1.86 },
+    4: { dkt: 8.96, dw: 7.53, k: 2.48 },
+    5: { dkt: 11.2, dw: 9.43, k: 3.1 },
+    6: { dkt: 13.44, dw: 11.34, k: 3.72 },
+    8: { dkt: 17.92, dw: 15.24, k: 4.96 },
+    10: { dkt: 22.4, dw: 19.22, k: 6.2 },
+    12: { dkt: 26.88, dw: 23.12, k: 7.44 },
+    14: { dkt: 30.8, dw: 26.52, k: 8.4 },
+    16: { dkt: 33.6, dw: 29.01, k: 8.8 },
+    20: { dkt: 40.32, dw: 36.05, k: 10.16 },
+  };
+
   // Bolt property classes. Rm, Rp0.2 minimum (MPa). rpBig/rmBig apply for d > 16 (8.8 only).
   // E in MPa, alpha in 1/K.
   const BOLT_CLASSES = {
@@ -202,7 +230,7 @@
 
   const DATA = {
     setOwn,
-    THREADS_COARSE, THREADS_FINE, SIZES, BOLT_CLASSES, MATERIALS, WASHER_GRADES, FRICTION,
+    THREADS_COARSE, THREADS_FINE, FLANGE_HEADS, CSK_HEADS, SIZES, BOLT_CLASSES, MATERIALS, WASHER_GRADES, FRICTION,
     TIGHTENING, EMBEDDING, INTERFACE_FRICTION, HELICOIL_LENGTHS, LOCKING, LOCK_SIZES, threadList,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA;

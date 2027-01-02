@@ -28,8 +28,8 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="../css/style.css?v=57">
-  <link rel="stylesheet" href="../css/suite.css?v=57">
+  <link rel="stylesheet" href="../css/style.css?v=58">
+  <link rel="stylesheet" href="../css/suite.css?v=58">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -132,11 +132,13 @@
           <p class="hint">Use the guaranteed minimum values. A nut counts as strong as the bolt, and fatigue uses the VDI 2230 limit for steel threads.</p>
         </div>
         <div class="grid2">
-          <div>
+          <div class="wide">
             <div class="mini-label">Head</div>
             <div class="seg seg-wide" role="radiogroup" aria-label="Head type" id="head">
               <button type="button" role="radio" data-head="hex" aria-checked="true" title="Hexagon head, ISO 4017">Hexagon</button>
               <button type="button" role="radio" data-head="shcs" aria-checked="false" title="Socket head cap screw, ISO 4762">Socket</button>
+              <button type="button" role="radio" data-head="flange" aria-checked="false" title="Hexagon head with flange, EN 1665, M5 to M20">Flange</button>
+              <button type="button" role="radio" data-head="csk" aria-checked="false" title="Countersunk head 90° with hexagon socket, ISO 10642, M2 to M20">Countersunk</button>
             </div>
           </div>
           <label>Washer
@@ -656,6 +658,7 @@
     </ol>
     <p><b>Basic</b> shows the inputs every joint needs and lists the standard values used for the rest. Choose <b>All inputs</b> above the form for everything else, such as sections 6 and 7, temperature, prying or off-centre loads. An input that differs from its standard value is always shown.</p>
     <p><b>Your material, bolt class or bolt size is not listed?</b> Choose <i>Own material…</i> or <i>Own strength…</i> at the end of the list: it starts as a copy of the current choice, and you replace the values. <i>Own bolt dimensions</i> in section 2 (all inputs) takes another pitch or a wider head, such as a flange bolt. Own materials stay when you load an example or reset, and they travel with <b>Copy link</b>.</p>
+    <p><b>Which head?</b> A <i>flange</i> head spreads the force like a washer and has one loose part less. A <i>countersunk</i> head sits flush, but it carries less, takes no washer and needs more torque for the same preload because its conical face has more friction.</p>
     <p>Hover over, tap or tab to the <b>ⓘ</b> next to an input for a short explanation.</p>
     <figure><svg class="sk" viewBox="0 0 440 210" role="img" aria-label="Axial load pulls along the bolt; transverse load is carried by friction at one or two contact faces"><rect x="50" y="70" width="120" height="26" class="part"/><rect x="50" y="96" width="120" height="26" class="part2"/><path d="M50 96L170 96" class="slip"/><rect x="102" y="70" width="16" height="52" class="bolt"/><rect x="94" y="56" width="32" height="14" class="bolt"/><rect x="94" y="122" width="32" height="14" class="bolt"/><path d="M110.0 56.0L110.0 24.4" class="f"/><path d="M110.0 18.0L113.4 26.0L106.6 26.0z" class="fh"/><path d="M110.0 136.0L110.0 167.6" class="f"/><path d="M110.0 174.0L106.6 166.0L113.4 166.0z" class="fh"/><text x="120" y="30" text-anchor="start" class="ft">F<tspan dy="3" font-size="9">A</tspan><tspan dy="-3">&#8203;</tspan></text><text x="120" y="170" text-anchor="start" class="ft">F<tspan dy="3" font-size="9">A</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M170.0 83.0L199.6 83.0" class="f"/><path d="M206.0 83.0L198.0 86.4L198.0 79.6z" class="fh"/><text x="188" y="73" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M50.0 109.0L20.4 109.0" class="f"/><path d="M14.0 109.0L22.0 105.6L22.0 112.4z" class="fh"/><text x="32" y="130" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan></text><rect x="270" y="58" width="120" height="20" class="part"/><rect x="270" y="78" width="120" height="32" class="part2"/><rect x="270" y="110" width="120" height="20" class="part"/><path d="M270 78L390 78" class="slip"/><path d="M270 110L390 110" class="slip"/><rect x="322" y="58" width="16" height="72" class="bolt"/><rect x="314" y="44" width="32" height="14" class="bolt"/><rect x="314" y="130" width="32" height="14" class="bolt"/><path d="M390.0 94.0L421.6 94.0" class="f"/><path d="M428.0 94.0L420.0 97.4L420.0 90.6z" class="fh"/><text x="410" y="84" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan></text><path d="M270.0 68.0L240.4 68.0" class="f"/><path d="M234.0 68.0L242.0 64.6L242.0 71.4z" class="fh"/><text x="252" y="58" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan>/2</text><path d="M270.0 120.0L240.4 120.0" class="f"/><path d="M234.0 120.0L242.0 116.6L242.0 123.4z" class="fh"/><text x="252" y="142" text-anchor="middle" class="ft">F<tspan dy="3" font-size="9">Q</tspan><tspan dy="-3">&#8203;</tspan>/2</text><text x="110" y="200" text-anchor="middle">2 parts: q<tspan dy="3" font-size="9">F</tspan><tspan dy="-3">&#8203;</tspan> = 1</text><text x="330" y="200" text-anchor="middle">3 parts: q<tspan dy="3" font-size="9">F</tspan><tspan dy="-3">&#8203;</tspan> = 2</text></svg><figcaption>F<sub>A</sub> pulls the joint apart along the bolt. F<sub>Q</sub> pushes the parts sideways and is carried by friction at the green contact faces: count those for q<sub>F</sub>.</figcaption></figure>
 
@@ -894,18 +897,18 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="../js/i18n/tr.js?v=57"></script>
-  <script src="../js/i18n.js?v=57"></script>
-  <script src="../js/data.js?v=57"></script>
-  <script src="../js/calc.js?v=57"></script>
-  <script src="../js/presets.js?v=57"></script>
-  <script src="../js/guide.js?v=57"></script>
-  <script src="../js/drawing.js?v=57"></script>
-  <script src="../js/anim.js?v=57"></script>
-  <script src="../js/inputs.js?v=57"></script>
-  <script src="../js/validation.js?v=57"></script>
-  <script src="../js/form.js?v=57"></script>
-  <script src="../js/app.js?v=57"></script>
+  <script src="../js/i18n/tr.js?v=58"></script>
+  <script src="../js/i18n.js?v=58"></script>
+  <script src="../js/data.js?v=58"></script>
+  <script src="../js/calc.js?v=58"></script>
+  <script src="../js/presets.js?v=58"></script>
+  <script src="../js/guide.js?v=58"></script>
+  <script src="../js/drawing.js?v=58"></script>
+  <script src="../js/anim.js?v=58"></script>
+  <script src="../js/inputs.js?v=58"></script>
+  <script src="../js/validation.js?v=58"></script>
+  <script src="../js/form.js?v=58"></script>
+  <script src="../js/app.js?v=58"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -918,6 +921,6 @@
       });
     })();
   </script>
-<script src="../js/suite.js?v=57" data-tool="bolt"></script>
+<script src="../js/suite.js?v=58" data-tool="bolt"></script>
 </body>
 </html>
