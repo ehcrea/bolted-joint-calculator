@@ -768,6 +768,27 @@ for (const t of D.threadList()) {
   D.setOwn(P.DEFAULT);
   ok(Object.keys(D.MATERIALS).length === mats && Object.keys(D.BOLT_CLASSES).length === classes, 'own values do not stay in the library');
 }
+// ---- bolt shear and hole bearing ----
+{
+  const base = { thread: 'M16', cls: '10.9', joint: 'nut', washer: 'none', plates: [{ mat: 'S235', t: 15 }, { mat: 'S235', t: 10 }], FAmax: 0, FAmin: 0, FQ: 20, qF: 1, muT: 0.2 };
+  const run = o => C.calculate(stateFrom(Object.assign({}, base, o))), a = run({}), Ad3 = Math.PI / 4 * 13.546 ** 2, id = (r, k) => r.checks.find(c => c.id === k);
+  near(a.sb.SA, 0.6 * 1040 * Ad3 / 20000, 0.01, 'shear in the thread, by hand');
+  near(a.sb.SL, 2.5 * 360 * 16 * 10 / 20000, 1e-6, 'bearing of the thinner plate, by hand');
+  near(run({ shank: 15 }).sb.SA, 0.6 * 1040 * Math.PI * 64 / 20000, 1e-6, 'shank through the interface');
+  ok(!run({ shank: 14.9 }).sb.inShank, 'a shank ending before the interface counts as thread');
+  near(run({ qF: 2 }).sb.SA, 2 * a.sb.SA, 1e-6, 'two shear planes halve the load on each');
+  const three = run({ qF: 2, plates: [{ mat: 'S235', t: 15 }, { mat: 'S235', t: 10 }, { mat: 'S235', t: 15 }] });
+  near(three.sb.SL, 2.5 * 360 * 16 * 10 / 20000, 1e-6, 'the middle plate of a double-shear joint takes the whole load');
+  near(run({ edgeE: 1.5 * a.dh }).sb.SL, a.sb.SL / 2, 1e-6, 'half the bearing strength at 1.5 hole diameters to the edge');
+  const t = run({ FAmax: 30 }); near(1 / t.sb.SA ** 2, (20000 / (624 * Ad3)) ** 2 + (30000 / (1040 * t.g.As)) ** 2, 1e-4, 'shear and tension together');
+  ok(!run({ FQ: 0 }).sb && !id(run({ FQ: 0 }), 'Shear'), 'no shear check without transverse load');
+  const weak = run({ FQ: 15, muT: 0.35, plates: [{ mat: 'S235', t: 1 }, { mat: 'S235', t: 30 }] });
+  ok(weak.SG >= 1.2 && id(weak, 'Bearing').status === 'warn', 'weak hole edge behind a good friction grip: warning');
+  ok(id(run({ FQ: 200 }), 'Shear').status === 'error' && id(run({ FQ: 200 }), 'R12').status === 'error', 'neither friction nor bolt holds: error');
+  const slid = run({ FQ: 60, muT: 0.1 }); ok(slid.SG < 1 && id(slid, 'Shear').status === 'ok' && slid.status === 'error', 'slipping stays an error when the bolt would hold');
+  const tap = run({ joint: 'tapped', tapMat: '6082T6', engage: 24, plates: [{ mat: 'S235', t: 15 }] }); ok(tap.sb.parts.length === 2 && tap.sb.depth === tap.lK, 'tapped joint: the threaded part is checked too');
+  ok(run({ plates: [{ mat: 'GJL250', t: 15 }, { mat: 'GJL250', t: 10 }] }).sb.worst.k <= 1, 'brittle part without plastic reserve');
+}
 // ---- page order: verdict, messages, checks; formulas folded ----
 {
   const h = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8'), at = x => h.indexOf(`id="${x}"`);

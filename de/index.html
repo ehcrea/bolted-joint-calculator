@@ -28,8 +28,8 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="../css/style.css?v=55">
-  <link rel="stylesheet" href="../css/suite.css?v=55">
+  <link rel="stylesheet" href="../css/style.css?v=56">
+  <link rel="stylesheet" href="../css/suite.css?v=56">
   <script>
     try { const t = (localStorage.getItem('ehcrea.theme') || localStorage.getItem('bolt.theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage unavailable */ }
   </script>
@@ -248,6 +248,7 @@
           <label data-adv="muT"><span class="lt">Interface friction μ<sub>T</sub> <span class="tip" tabindex="0" title="Static friction between the clamped parts (VDI 2230 table A6). Use the lower value of the range.">ⓘ</span></span><input type="number" step="0.01" min="0" data-key="muT" list="muT-list"></label>
           <label data-adv="qF"><span class="lt">Friction interfaces q<sub>F</sub> <span class="tip" tabindex="0" title="Number of interfaces that transmit the transverse load (1 for two plates, 2 for a double-shear splice).">ⓘ</span></span><input type="number" step="1" min="1" data-key="qF"></label>
           <label data-adv="SGreq"><span class="lt">Slip safety S<sub>G</sub> req. <span class="tip" tabindex="0" title="VDI 2230: 1.2 for static, 1.8 for alternating transverse loads.">ⓘ</span></span><input type="number" step="0.05" min="1" data-key="SGreq"></label>
+          <label data-adv="edgeE"><span class="lt">Edge distance e<sub>1</sub> <span class="tip" tabindex="0" title="From the hole centre to the edge of the part, in the direction of the transverse load. Used for hole bearing. Empty: at least 3 hole diameters.">ⓘ</span></span> <span class="u">(mm)</span><input type="number" step="any" min="0" data-key="edgeE" placeholder="far from the edge"></label>
           <label data-adv="FKmin"><span class="lt">Extra clamp load F<sub>K,min</sub> <span class="tip" tabindex="0" title="Minimum clamp load needed for other reasons, e.g. to seal a gasket or to keep a contact closed.">ⓘ</span></span> <span class="u">(kN)</span><input type="number" step="any" min="0" data-key="FKmin"></label>
           <label data-adv="dT"><span class="lt">Temperature change ΔT <span class="tip" tabindex="0" title="Operating temperature minus assembly temperature. With different expansion coefficients of bolt and parts the preload changes.">ⓘ</span></span> <span class="u">(K)</span><input type="number" step="any" data-key="dT"></label>
           <label data-adv="n"><span class="lt">Load introduction n <span class="tip" tabindex="0" title="Where the axial load enters the clamped parts: 1 = under the head and nut (stiff bolt load), 0.5 = middle of the parts (typical), smaller = near the interface. Reduces the share of the load the bolt sees.">ⓘ</span></span><input type="number" step="0.05" min="0" max="1" data-key="n"></label>
@@ -374,6 +375,7 @@
           <li data-std="muT">interface friction 0.15</li>
           <li data-std="qF">1 friction interface</li>
           <li data-std="SGreq">slip safety 1.2</li>
+          <li data-std="edgeE">at least 3 hole diameters to the edge</li>
           <li data-std="n">load introduction 0.5</li>
           <li data-std="dT">no temperature change</li>
           <li data-std="holeFit">medium clearance hole</li>
@@ -570,6 +572,7 @@
             <li>In tapped joints the load factor includes the resilience of the tapped region, δ<sub>PZu</sub> = δ<sub>M</sub>.</li>
             <li><b>Embedding</b> f<sub>Z</sub> from VDI 2230 table 5 per thread, per head/nut bearing and per inner interface; transverse loads use the shear column. Inserts add one thread interface.</li>
             <li><b>Thread stripping</b> in tapped holes and inserts follows VDI 2230: the bolt may be 20 % stronger than its R<sub>m</sub>, the threads overlap as little as the tolerances 6H/6h allow, τ<sub>B</sub> = f<sub>τ</sub>·R<sub>m</sub>, and the factors C<sub>2</sub> and C<sub>3</sub> depend on the strength ratio R<sub>S</sub>. Outer threads of a Heli-Coil or insert use the lowest factor, 0.897. A standard nut of the matching class is designed to outlast its bolt; it is checked with nominal values, the nut dilation factor C<sub>1</sub> and a factor 0.9. Heli-Coil: STI tapped hole major Ø ≈ d + 1.3P. Solid inserts: outer thread entered by the user; the steel insert body is assumed with R<sub>m</sub> = 800 MPa.</li>
+            <li><b>Bolt shear and hole bearing</b> are checked as a second safeguard in case the parts slip. Shear uses τ<sub>B</sub> = 0.6·R<sub>m</sub> and the thread core A<sub>d3</sub>, or the shank if it reaches the last interface, together with the axial load (safety 1.1). Bearing follows EN 1993-1-8 table 3.4 (safety 1.25) for the weakest part, assuming enough distance to the side edges and to the next bolt. Brittle and plastic parts count with R<sub>m</sub>·d·t only, which is an estimate.</li>
             <li><b>Fatigue</b>: endurance limit of the thread σ<sub>ASV</sub> = 0.85(150/d + 45) (rolled before heat treatment) or σ<sub>ASG</sub> = (2 − F<sub>Sm</sub>/F<sub>0.2</sub>)·σ<sub>ASV</sub> (rolled after), for N ≥ 2·10⁶ cycles.</li>
             <li>Limiting surface pressures p<sub>G</sub> are from VDI 2230 table A9 where available; values marked ~ in the material library are typical estimates. Always check with the supplier's data for your exact material and condition.</li>
           </ul>
@@ -647,6 +650,7 @@
       <tr><th scope="row">Interface friction μ<sub>T</sub></th><td>Only matters with a sideways load. Dry clean steel 0.15, oiled steel 0.10, steel on aluminium 0.12, anodised aluminium 0.10, grit-blasted steel 0.35. Take the low end if oil can get in.</td></tr>
       <tr><th scope="row">Friction interfaces q<sub>F</sub></th><td>1 for two parts that try to slide on each other. 2 if a middle part is pulled out from between two others (see the sketch above).</td></tr>
       <tr><th scope="row">Slip safety S<sub>G</sub></th><td>1.2 for a steady sideways load, 1.8 if it changes direction.</td></tr>
+      <tr><th scope="row">Edge distance e<sub>1</sub></th><td>From the hole centre to the edge the load pushes towards. Keep at least 1.2 hole diameters; from 3 on, the hole edge has its full strength.</td></tr>
       <tr><th scope="row">Load introduction n</th><td>0.5 if you do not know. To be careful, also try 1 (more load in the bolt, worst for fatigue) and 0.3 (less clamping left).</td></tr>
       <tr><th scope="row">Outer Ø D<sub>A</sub></th><td>0 if there is plenty of material around the bolt. Otherwise the narrowest width: the flange width, or the distance to the next bolt.</td></tr>
       <tr><th scope="row">Engagement length</th><td>First try for class 8.8: 1.2·d in strong steel (C45), 1.6·d in mild steel (S235), 1.4·d in cast iron, 1.7·d in wrought aluminium, 2.1·d in die-cast aluminium. Class 12.9 needs up to 1.5 times as much. Then look at the thread stripping check.</td></tr>
@@ -691,6 +695,7 @@
       <dt>Embedding F<sub>Z</sub></dt><dd>Preload lost when the surface roughness peaks flatten after assembly.</dd>
       <dt>Residual clamp load F<sub>KR</sub></dt><dd>Clamp force left in the interface under the maximum load: it must stay above what is needed for friction grip or sealing.</dd>
       <dt>Thread stripping</dt><dd>The thread flanks shear off. Good design makes the bolt break first: a longer engagement or an insert in soft materials.</dd>
+      <dt>Bolt shear and bearing</dt><dd>The second line of defence. If friction gives way, the bolt is cut sideways between the parts (shear) and presses on the hole edge (bearing).</dd>
     </dl>
     <p>Open <b>Calculation steps and formulas</b> near the end of the results to see every formula with your numbers and follow or check the result by hand.</p>
 
@@ -849,18 +854,18 @@
   <a class="quickbar" id="quickbar" href="#hero" hidden></a>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script src="../js/i18n/de.js?v=55"></script>
-  <script src="../js/i18n.js?v=55"></script>
-  <script src="../js/data.js?v=55"></script>
-  <script src="../js/calc.js?v=55"></script>
-  <script src="../js/presets.js?v=55"></script>
-  <script src="../js/guide.js?v=55"></script>
-  <script src="../js/drawing.js?v=55"></script>
-  <script src="../js/anim.js?v=55"></script>
-  <script src="../js/inputs.js?v=55"></script>
-  <script src="../js/validation.js?v=55"></script>
-  <script src="../js/form.js?v=55"></script>
-  <script src="../js/app.js?v=55"></script>
+  <script src="../js/i18n/de.js?v=56"></script>
+  <script src="../js/i18n.js?v=56"></script>
+  <script src="../js/data.js?v=56"></script>
+  <script src="../js/calc.js?v=56"></script>
+  <script src="../js/presets.js?v=56"></script>
+  <script src="../js/guide.js?v=56"></script>
+  <script src="../js/drawing.js?v=56"></script>
+  <script src="../js/anim.js?v=56"></script>
+  <script src="../js/inputs.js?v=56"></script>
+  <script src="../js/validation.js?v=56"></script>
+  <script src="../js/form.js?v=56"></script>
+  <script src="../js/app.js?v=56"></script>
   <script>
     // Language menu: opens the same page and inputs in the other language
     (function () {
@@ -873,6 +878,6 @@
       });
     })();
   </script>
-<script src="../js/suite.js?v=55" data-tool="bolt"></script>
+<script src="../js/suite.js?v=56" data-tool="bolt"></script>
 </body>
 </html>

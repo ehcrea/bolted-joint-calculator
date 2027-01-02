@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const DEFAULT = {
+    edgeE: '',
     ownMats: [], clsName: '', clsKind: 'steel', clsRm: '', clsRp: '', clsE: '', clsAl: '', ownDim: false, dimP: '', dimDw: '', dimNutDw: '', dimNutM: '',
     joint: 'nut', thread: 'M10', cls: '10.9', head: 'hex', shank: 0,
     washer: '7089', washerGrade: '300HV', washerNut: true, lock: 'none', rolledAfter: false,

@@ -1207,6 +1207,32 @@
       if (lStd && lReq - lStd > 0.25 * Le) add('info', 'No standard length matches exactly: a ' + lStd + ' mm bolt gives ' + fmtN(lStd - lK) + ' mm engagement.');
     }
 
+    // ---------------- bolt shear and hole bearing, in case the parts slip (VDI 2230 R12) ----------------
+    // The slip plane is not known, so the worst one counts. Every friction interface is a shear plane with F_Q / q_F.
+    // Shear: τ_B = 0.6·R_m; the thread section A_d3 unless the plain shank reaches the last interface. External tension at the same
+    // time: (F_A / (R_m·A_S))² + (F_Q / (q_F·τ_B·A_τ))² ≤ 1, as an ellipse like NASA-STD-5020 (preload is relieved before fracture).
+    // Bearing: EN 1993-1-8 table 3.4, F_b = 2.5·α_b·R_m·d·t with α_b = min(1, e_1/(3·d_h), R_m,bolt/R_m); 0.8 for oversized holes.
+    let sb = null;
+    if (FQ > 0) {
+      const perPlane = FQ / qF, tauB = 0.6 * bc.Rm;
+      const end = layers.lastIndexOf(plates[plates.length - 1]);
+      const depth = esv || plates.length < 2 ? lK : layers.slice(0, end).reduce((s, l) => s + l.t, 0);   // head to the last interface
+      const inShank = +inp.shank >= depth - 1e-9, At = inShank ? PI / 4 * d * d : g.Ad3;
+      const Fs = tauB * At, Rs = perPlane / Fs, Rt = Math.max(0, FAmax) / (bc.Rm * g.As);
+      const over = dh - d > (d <= 24 ? 2 : 3) + 1e-9 ? 0.8 : 1, e1 = +inp.edgeE > 0 ? +inp.edgeE : 0;
+      const bear = (m, t, hole, F, over) => {
+        const soft = m.Rp === null || m.Rp === undefined || !!m.polymer || !!m.pcb;   // brittle or polymer: no plastic reserve, R_m·d·t at most
+        const ab = Math.min(1, e1 ? e1 / (3 * hole) : 1, bc.Rm / m.Rm), k = Math.min(2.5 * ab, soft ? 1 : 2.5) * over;
+        return { m, t, hole, F, soft, ab, over, k, Fb: k * m.Rm * d * t, S: k * m.Rm * d * t / F };
+      };
+      // one interface: the outermost part on either side is the weakest grouping; two or more: inner parts take load from both faces
+      const parts = plates.map((p, i) => bear(p.m, p.t, dh, perPlane * (qF > 1 && i > 0 && (esv || i < plates.length - 1) ? 2 : 1), over))
+        .filter((p, i) => qF > 1 || i === 0 || (!esv && i === plates.length - 1));
+      if (esv) parts.push(bear(strip.parent || (D.MATERIALS[inp.tapMat] || D.MATERIALS.S235), Le, d, perPlane, 1));
+      const worst = parts.filter(p => p.t > 0).reduce((a, b) => (b.S < a.S ? b : a));
+      sb = { perPlane, tauB, depth, inShank, At, Fs, Rs, Rt, SA: 1 / Math.hypot(Rs, Rt), SAreq: 1.1, parts, worst, SL: worst.S, SLreq: 1.25, e1 };
+    }
+
     // ---------------- checks ----------------
     const checks = [];
     const ck = (id, label, value, limit, ok, warn, unit, safety) => {
@@ -1218,6 +1244,11 @@
     ck('R2', 'Minimum assembly preload F<sub>M,min</sub> ≥ F<sub>M,erf</sub>', FMmin / 1000, '≥ ' + fmtN(FMerf / 1000, 2) + ' kN', FMmin >= FMerf, false, 'kN', FMmin / FMerf);
     ck('R10', 'Residual clamp load F<sub>KR,min</sub> ' + (ecc && ecc.open && ecc.open.atMin && ecc.open.atMin.open ? '(contact force at the tipping side, opened joint)' : '(joint must not open)'), FKRmin / 1000, '> 0', FKRmin > 0, false, 'kN');
     if (FQ > 0) ck('R12', 'Safety against slipping S<sub>G</sub>', SG, '≥ ' + fmtN(SGreq, 2), SG >= SGreq, SG >= 1.0, '', SG);
+    if (sb) {
+      // second line of defence: a failure is an error only when friction does not hold either
+      ck('Shear', 'Bolt shear if the parts slip S<sub>A</sub>', sb.SA, '≥ ' + fmtN(sb.SAreq, 2), sb.SA >= sb.SAreq, sb.SA >= 1 || SG >= 1, '', sb.SA);
+      ck('Bearing', 'Hole bearing if the parts slip: ' + sb.worst.m.label, sb.SL, '≥ ' + fmtN(sb.SLreq, 2), sb.SL >= sb.SLreq, sb.SL >= 1 || SG >= 1, '', sb.SL);
+    }
     ck('R8', 'Working stress safety S<sub>F</sub> = R<sub>p0.2</sub> / σ<sub>red,B</sub>', SF, '≥ 1.0', SF >= 1.0, false, '', SF);
     if (sigA > 0) ck('R9', 'Fatigue safety S<sub>D</sub> = σ<sub>AS</sub> / σ<sub>a</sub>', SD, '≥ ' + SDreq, SD >= SDreq, SD >= 1.0, '', SD);
     for (const p of pressures) ck('R7', 'Surface pressure: ' + p.where, p.p, '≤ ' + fmtN(p.pG, 0) + ' MPa', p.Sp >= 1.0, p.Sp >= 0.9, 'MPa', p.Sp);
@@ -1301,6 +1332,13 @@
     }
     if (FKRmin <= 0) add('error', 'The joint opens under the axial load: the residual clamp load is gone. Increase the preload or reduce the load per bolt.');
     if (FQ > 0 && SG < SGreq) add(SG >= 1 ? 'warn' : 'error', 'The transverse load can make the parts slip (S<sub>G</sub> = ' + fmtN(SG, 2) + '). Raise the preload, the interface friction or the number of bolts; or use dowel pins.');
+    if (sb) {
+      const lv = S => (S >= 1 || SG >= 1 ? 'warn' : 'error');
+      if (sb.SA < sb.SAreq) add(lv(sb.SA), 'If the parts slip, the bolt could shear off (S<sub>A</sub> = ' + fmtN(sb.SA, 2) + ', needed ' + fmtN(sb.SAreq, 2) + '). Use a bigger or stronger bolt, more bolts, a plain shank through the interface or dowel pins.');
+      if (sb.SL < sb.SLreq) add(lv(sb.SL), 'If the parts slip, the hole edge could tear or stretch (S<sub>L</sub> = ' + fmtN(sb.SL, 2) + ', needed ' + fmtN(sb.SLreq, 2) + '). Use a thicker or stronger part, more distance to the edge or a bigger bolt.');
+      if (SG < 1 && sb.SA >= sb.SAreq && sb.SL >= sb.SLreq) add('info', 'After slipping, the bolt and the hole edges could still carry the transverse load. The parts move by the hole clearance first, so do not rely on this for loads that change direction.');
+      if (sb.e1 && sb.e1 < 1.2 * dh) add('warn', 'The edge distance e<sub>1</sub> = ' + fmtN(sb.e1, 1) + ' mm is below the usual minimum of 1.2·d<sub>h</sub> = ' + fmtN(1.2 * dh, 1) + ' mm.');
+    }
     if (SF < 1) add('error', 'The bolt yields in service (S<sub>F</sub> = ' + fmtN(SF, 2) + '). Reduce the preload or the axial load, or use a stronger bolt.');
     if (sigA > 0 && SD < SDreq) add(SD >= 1 ? 'warn' : 'error', 'Fatigue: alternating stress ' + fmtN(sigA, 1) + ' MPa against an endurance limit of ' + fmtN(sigAS, 1) + ' MPa (S<sub>D</sub> = ' + fmtN(SD, 2) + '). Use a more elastic bolt (reduced shank, longer clamp length), lower n or Φ, or threads rolled after heat treatment.');
     for (const p of pressures) if (p.Sp < 1) add(p.Sp >= 0.9 ? 'warn' : 'error', 'Surface pressure too high: ' + p.where + ' ' + fmtN(p.p, 0) + ' MPa > p<sub>G</sub> ' + fmtN(p.pG, 0) + ' MPa. Use a (larger, hardened) washer, a flange head or a lower preload.');
@@ -1457,7 +1495,7 @@
       Kmin, Kmax, FMzulNu, FMmax, FMmin, FMatMuMax, MA, torqueParts,
       Wp, MG, sigM, tauM, sigRedM, nuActual,
       FSmax, sigZ, ktau, sigRedB, SF,
-      FVmin, FKRmin, FKRlin, SG,
+      FVmin, FKRmin, FKRlin, SG, sb,
       sigA, sigASV, sigASG, sigAS, SD, SDreq, FSm, F02,
       pressures, Fpress, strip, Le, lenInfo,
     };

@@ -14,6 +14,7 @@ A browser-based tool for engineers, makers, designers and students to **size and
 - **Preload losses** from **embedding** (VDI 2230 table 5 by roughness, axial or transverse load) and from **temperature** (different expansion of bolt and parts)
 - **Required clamp load** for friction grip against transverse loads (slip safety S<sub>G</sub>) and for sealing or other needs; **residual clamp load** and joint opening
 - **Working stress** (tension + residual torsion) and the yield safety S<sub>F</sub>
+- **Bolt shear and hole bearing** in case the parts slip (VDI 2230 R12, EN 1993-1-8 table 3.4), with axial load, shear plane in thread or shank, and edge distance
 - **Fatigue**: alternating stress against the thread endurance limit, rolled before or after heat treatment
 - **Surface pressure** under the head, nut and washers against the limiting pressure p<sub>G</sub> of each material
 - **Thread stripping and engagement length** for a nut, a tapped hole, a **Heli-Coil** (wire thread insert, STI hole) or a **solid threaded insert**: strength of each thread against the bolt breaking load and the engagement length needed for the bolt to break first

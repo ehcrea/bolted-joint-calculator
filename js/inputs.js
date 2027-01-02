@@ -79,6 +79,7 @@
     ['muT', always, REQUIRED, share],
     ['qF', always, REQUIRED, whole(1)],
     ['SGreq', always, REQUIRED, min(1, T.slip)],
+    ['edgeE', always, BLANK, above(0)],
     ['FKmin', always, BLANK, min(0)],
     ['dT', always, BLANK, between(-290, 1000)],
     ['n', always, REQUIRED, between(0, 1)],
@@ -161,6 +162,7 @@
     const d = root.BJ_CALC.findThread(s.thread).d;
     if (both('clsRp', 'clsRm') && +s.clsRp > +s.clsRm) add('clsRp', T.weak);
     if (shown.has('dimP') && !bad.has('dimP') && +s.dimP > 0.25 * d) add('dimP', T.pitch(0.25 * d));
+    if (!empty(s.edgeE) && !bad.has('edgeE') && !(+s.edgeE > d / 2)) add('edgeE', T.above(d / 2));
     for (const key of ['dimDw', 'dimNutDw', 'dhCustom', 'insD']) if (!empty(s[key]))
       if (shown.has(key) && !bad.has(key) && !(+s[key] > d)) add(key, T.bolt(d));
     if (both('FAmin', 'FAmax') && +s.FAmin > +s.FAmax) add('FAmin', T.minLoad);
